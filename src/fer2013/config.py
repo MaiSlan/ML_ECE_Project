@@ -2,6 +2,10 @@
 
 Les emplacements se règlent par variables d'environnement, lues à l'import.
 Un chemin relatif est interprété par rapport à la racine du projet.
+
+FER2013_RUN_DIR déplace d'un coup toutes les sorties : processed, models,
+evaluation, mlartifacts et la base mlflow.db. Les variables propres à chaque
+dossier restent prioritaires. Sans elle, les emplacements habituels sont gardés.
 """
 
 import os
@@ -16,10 +20,14 @@ def _chemin(variable: str, defaut: Path) -> Path:
 
 
 DATA_DIR = _chemin("FER2013_DATA_DIR", Path("data"))
-PROCESSED_DIR = _chemin("FER2013_PROCESSED_DIR", DATA_DIR / "processed")
-MODELS_DIR = _chemin("FER2013_MODELS_DIR", Path("models"))
-EVALUATION_DIR = _chemin("FER2013_EVALUATION_DIR", Path("evaluation"))
-MLARTIFACTS_DIR = _chemin("FER2013_MLARTIFACTS_DIR", Path("mlartifacts"))
+RUN_DIR = _chemin("FER2013_RUN_DIR", Path())  # la racine du projet par défaut
+PROCESSED_DIR = _chemin(
+    "FER2013_PROCESSED_DIR",
+    (RUN_DIR if os.environ.get("FER2013_RUN_DIR") else DATA_DIR) / "processed",
+)
+MODELS_DIR = _chemin("FER2013_MODELS_DIR", RUN_DIR / "models")
+EVALUATION_DIR = _chemin("FER2013_EVALUATION_DIR", RUN_DIR / "evaluation")
+MLARTIFACTS_DIR = _chemin("FER2013_MLARTIFACTS_DIR", RUN_DIR / "mlartifacts")
 
 
 def dossier_sortie(base: Path, limit_per_class: int | None) -> Path:

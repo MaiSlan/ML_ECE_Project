@@ -55,19 +55,21 @@ INTRO_CONFIGURATION = """
 Cette partie prépare l'environnement, en local comme sur Google Colab, puis importe le code du projet (`src/fer2013`). Le notebook ne contient pas de logique métier : il appelle ces fonctions et affiche leurs résultats.
 
 - `MODE_RAPIDE = True` : essai sur 50 images par classe, dans un dossier temporaire séparé. Les chiffres obtenus ne sont pas représentatifs.
-- `RECALCULER = True` : lance l'entraînement complet à la section 7 (long). Les configurations déjà terminées sont conservées.
+- `RECALCULER = True` : lance l'entraînement complet à la section 7 (long). Les configurations déjà terminées sont conservées. Valeur par défaut : `True` sur Colab, `False` en local.
 
-**Sur Colab**, les résultats enregistrés ne sont pas dans le dépôt : au premier passage, mettre `RECALCULER = True`. Après un changement d'option, redémarrer le noyau et tout réexécuter.
+**Sur Colab**, les résultats enregistrés ne sont pas dans le dépôt : tout exécuter lance donc le pipeline complet (entraînement, puis une seule évaluation sur le jeu de test). Après une interruption de l'entraînement, tout réexécuter dans la même session reprend là où il s'était arrêté. Après un changement d'option, redémarrer le noyau et tout réexécuter.
 """
 
 CONFIGURATION = (
     """
 # Options du notebook
 import os
+import sys
 
+COLAB = "google.colab" in sys.modules
 URL_DEPOT = "https://github.com/MaiSlan/ML_ECE_Project.git"
 MODE_RAPIDE = False
-RECALCULER = False
+RECALCULER = COLAB  # Colab : True, car le dépôt cloné ne contient aucun résultat
 
 # scripts\\run_notebook.bat --smoke active le mode rapide sans modifier cette cellule.
 MODE_RAPIDE = MODE_RAPIDE or os.environ.get("FER2013_MODE_RAPIDE") == "1"
@@ -75,10 +77,8 @@ MODE_RAPIDE = MODE_RAPIDE or os.environ.get("FER2013_MODE_RAPIDE") == "1"
     """
 # Code du projet : dépôt cloné sur Colab, dossier parent en local
 import subprocess
-import sys
 from pathlib import Path
 
-COLAB = "google.colab" in sys.modules
 if COLAB:
     RACINE = Path.cwd() / "ML_ECE_Project"
     if not RACINE.is_dir():
@@ -191,7 +191,10 @@ def exiger(*chemins, script):
             "  !python -m fer2013.train tout --limit-per-class 50"
         )
     elif COLAB:
-        aide = "mettez RECALCULER = True dans la première cellule, redémarrez et réexécutez tout"
+        aide = (
+            "gardez RECALCULER = True (valeur par défaut sur Colab) dans la première cellule, "
+            "redémarrez le noyau et réexécutez tout"
+        )
     raise FileNotFoundError(f"Il manque : {', '.join(manquants)}. Pour continuer, {aide}.")
 
 

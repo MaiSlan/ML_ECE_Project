@@ -1,0 +1,122 @@
+# Airflow + MLflow pour le projet FER2013, en développement local uniquement.
+#
+# A lancer avec docker_airflow.bat (racine du projet). Deux conteneurs :
+#   airflow : Airflow "standalone" (interface, planificateur et exécution des
+#             tâches), métadonnées SQLite ; ni Postgres ni Celery
+#   mlflow  : serveur de suivi ; les artifacts passent par lui en HTTP
+#
+# Les données et le code du projet sont montés en lecture seule. Toutes les
+# sorties vont dans les volumes "fer2013_airflow_*" : les vrais dossiers models\,
+# evaluation\, mlartifacts\ et mlflow.db ne sont pas montés.
+#
+# Variables facultatives : FER2013_PORT_AIRFLOW (8080), FER2013_PORT_MLFLOW (5000).
+
+name: fer2013_airflow
+
+services:
+  mlflow:
+    image: fer2013-airflow:3.4.0
+    pull_policy: never # image construite par le service airflow
+    entrypoint: ["/usr/bin/dumb-init", "--"]
+    # --allowed-hosts : sinon la protection de MLflow refuse le nom "mlflow"
+    # utilisé par le conteneur airflow. Les adresses locales restent acceptées.
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --workers=1
+      - --backend-store-uri=sqlite:////mlflow/mlflow.db
+      - --serve-artifacts
+      - --artifacts-destination=file:///mlflow/artifacts
+      - --allowed-hosts=mlflow:5000,localhost:*,127.0.0.1:*
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false" # tâches de fond inutiles ici
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    ports:
+      - "127.0.0.1:${FER2013_PORT_MLFLOW:-5000}:5000"
+    volumes:
+      - mlflow:/mlflow
+    mem_limit: 600m # mesuré : 430 Mio
+    memswap_limit: 600m
+    cpus: 1
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+      start_interval: 5s
+
+  airflow:
+    image: fer2013-airflow:3.4.0
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: ["bash", "/opt/fer2013/docker/demarrer_airflow.sh"]
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    environment:
+      # --- Airflow ---
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/fer2013/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__PARALLELISM: "1" # une seule tâche à la fois
+      AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "1"
+      AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: "1"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/etat/airflow.db
+      AIRFLOW__LOGGING__BASE_LOG_FOLDER: /opt/airflow/etat/logs
+      AIRFLOW__API__WORKERS: "1"
+      AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
+      # Identifiants fixes de développement (admin / admin), créés au démarrage.
+      # Les ports ne sont ouverts que sur 127.0.0.1 : ne pas exposer tel quel.
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/etat/mots_de_passe.json
+      # --- Pipeline ---
+      PYTHONPATH: /opt/fer2013/src
+      PYTHONUTF8: "1"
+      PYTHONWARNINGS: "ignore:Could not import graphviz" # export en image, inutile ici
+      PYTHONDONTWRITEBYTECODE: "1" # src est en lecture seule
+      FER2013_RUN_DIR: /opt/fer2013/run
+      FER2013_EXPERIMENT: fer2013_airflow
+      FER2013_EXPERIMENT_SMOKE: fer2013_airflow
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+      OMP_NUM_THREADS: "4" # comme "cpus" ci-dessous
+      OPENBLAS_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
+    ports:
+      - "127.0.0.1:${FER2013_PORT_AIRFLOW:-8080}:8080"
+    volumes:
+      - ../data:/opt/fer2013/data:ro
+      - ../src:/opt/fer2013/src:ro
+      - ../scripts:/opt/fer2013/scripts:ro
+      - ../dags:/opt/fer2013/dags:ro
+      - .:/opt/fer2013/docker:ro
+      - processed:/opt/fer2013/run/processed
+      - models:/opt/fer2013/run/models
+      - evaluation:/opt/fer2013/run/evaluation
+      - resumes:/opt/fer2013/run/resumes
+      - etat:/opt/airflow/etat
+    mem_limit: 2300m # mesuré : 1 Gio au repos, 1,9 pendant le test du DAG
+    memswap_limit: 2300m
+    cpus: 4
+    healthcheck:
+      test: ["CMD", "python", "/opt/fer2013/docker/verifier_sante.py"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 300s
+      start_interval: 10s
+
+volumes:
+  processed:
+  models:
+  evaluation:
+  resumes:
+  mlflow:
+  etat:

@@ -3,6 +3,11 @@
 Par défaut, les runs vont dans la base SQLite ``mlflow.db`` à la racine du
 projet et les artifacts dans ``mlartifacts``. La variable d'environnement
 MLFLOW_TRACKING_URI permet d'utiliser un autre suivi (serveur, Docker...).
+Avec un serveur (http://...), c'est lui qui range et sert les artifacts.
+
+FER2013_EXPERIMENT et FER2013_EXPERIMENT_SMOKE remplacent les noms des deux
+expériences (vrais runs, essais réduits) ; le DAG Airflow s'en sert pour isoler
+ses runs.
 
 L'emplacement des artifacts est fixé explicitement à la création de chaque
 expérience : sinon MLflow les met dans ``./mlruns``, relatif au dossier
@@ -29,14 +34,14 @@ from mlflow.entities import Run
 
 from fer2013 import config
 
-EXPERIENCE = "fer2013_pca_logreg"
-EXPERIENCE_SMOKE = "fer2013_smoke"
+EXPERIENCE = os.environ.get("FER2013_EXPERIMENT") or "fer2013_pca_logreg"
+EXPERIENCE_SMOKE = os.environ.get("FER2013_EXPERIMENT_SMOKE") or "fer2013_smoke"
 HOTE = "127.0.0.1"
 
 
 def uri_suivi() -> str:
     """URI du suivi : MLFLOW_TRACKING_URI, sinon la base SQLite du projet."""
-    defaut = f"sqlite:///{(config.RACINE / 'mlflow.db').as_posix()}"
+    defaut = f"sqlite:///{(config.RUN_DIR / 'mlflow.db').as_posix()}"
     return os.environ.get("MLFLOW_TRACKING_URI") or defaut
 
 

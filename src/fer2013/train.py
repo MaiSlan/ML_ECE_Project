@@ -750,6 +750,16 @@ def lancer_grille(
     publier_resultats(limit)
 
 
+def composantes_grille(limit: int | None) -> int:
+    """Nombre de composantes du meilleur run de la grille.
+
+    Sert quand meilleure_config.json n'existe pas encore ou date d'une autre
+    grille : sous-commande tout et DAG Airflow.
+    """
+    grille = classer_runs(limit, ("grille",), avertir=False)
+    return int(grille.iloc[0]["pca_components"])
+
+
 def lancer_desequilibre(
     k: int | None,
     valeurs_c: Iterable[float],
@@ -1062,11 +1072,7 @@ def lancer_tout(
     """Enchaîne grille, desequilibre, extension, selectionner et final."""
     valeurs_c = list(valeurs_c)
     lancer_grille(valeurs_pca, valeurs_c, lot, limit, reprendre)
-    # meilleure_config.json n'existe pas encore (ou date d'une autre grille) :
-    # le nombre de composantes vient directement des runs de la grille.
-    grille = classer_runs(limit, ("grille",), avertir=False)
-    k = int(grille.iloc[0]["pca_components"])
-    lancer_desequilibre(k, valeurs_c, lot, limit, reprendre)
+    lancer_desequilibre(composantes_grille(limit), valeurs_c, lot, limit, reprendre)
     lancer_extension(lot, limit, reprendre, sans_baseline_brute)
     selectionner(limit)
     lancer_final(lot, limit, reprendre)
@@ -1130,9 +1136,14 @@ def creer_parseur() -> argparse.ArgumentParser:
     desequilibre = sous.add_parser(
         "desequilibre", parents=[entrainement], help="teste class_weight=balanced"
     )
-    desequilibre.add_argument(
+    projection = desequilibre.add_mutually_exclusive_group()
+    projection.add_argument(
         "--pca", type=entier_positif, metavar="K",
         help="nombre de composantes (défaut : celui de meilleure_config.json)",
+    )
+    projection.add_argument(
+        "--pca-grille", action="store_true",
+        help="nombre de composantes du meilleur run de la grille, comme tout",
     )
     sous.add_parser(
         "extension", parents=[reprise, brute],
@@ -1157,7 +1168,8 @@ def executer(args: argparse.Namespace) -> None:
     if args.commande == "grille":
         lancer_grille(args.pca, args.c, lot, limit, reprendre)
     elif args.commande == "desequilibre":
-        lancer_desequilibre(args.pca, args.c, lot, limit, reprendre)
+        k = composantes_grille(limit) if args.pca_grille else args.pca
+        lancer_desequilibre(k, args.c, lot, limit, reprendre)
     elif args.commande == "extension":
         lancer_extension(lot, limit, reprendre, args.sans_baseline_brute)
     elif args.commande == "final":

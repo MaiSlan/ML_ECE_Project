@@ -1,0 +1,3 @@
+# Seul requirements.txt sert à construire l'image : ni données, ni résultats, ni .venv.
+*
+!requirements.txt

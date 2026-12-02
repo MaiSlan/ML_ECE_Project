@@ -15,6 +15,9 @@ __pycache__/
 *.npy
 *.joblib
 
+# Sorties du DAG Airflow lancé hors de Docker (avec Docker : volumes nommés)
+/airflow_run/
+
 # Secrets et configuration locale
 .env
 
