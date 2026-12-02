@@ -28,7 +28,6 @@ MODULES = (
     "numpy",
     "pandas",
     "matplotlib",
-    "seaborn",
     "PIL",
     "joblib",
 )

@@ -7,6 +7,7 @@ Sous-commandes :
     selectionner   retient une configuration (macro-F1 de validation)
     final          réentraîne la configuration retenue sur train + val
     tout           les cinq étapes, dans cet ordre
+    figure         refait la figure de synthèse (déjà faite par selectionner)
 
 Règle de sélection : parmi les configurations dont le macro-F1 de validation
 est à 0,003 au plus du meilleur, on retient la plus simple, c'est-à-dire le
@@ -54,7 +55,7 @@ from sklearn.metrics import (
 from sklearn.pipeline import Pipeline
 
 from fer2013 import config, suivi
-from fer2013.pca_analyse import creer_pca
+from fer2013.pca_analyse import BLEU, GRIS, creer_pca
 from fer2013.preprocessing import VERSION_CACHE, charger_donnees
 
 GRILLE_PCA = (50, 100, 150, 200)
@@ -69,6 +70,14 @@ TOLERANCE = 0.003  # écart de macro-F1 jugé négligeable (règle de sélection
 # Mesure préalable de la durée sans PCA : petit échantillon, peu d'itérations.
 MESURE_IMAGES, MESURE_ITERATIONS, MESURE_REPETITIONS = 4000, 20, 15
 DUREE_LONGUE = 600  # secondes
+BRUIT_VALIDATION = 0.01  # ordre de grandeur rappelé sur la figure de synthèse
+SANS_PCA = "sans PCA"
+# Familles de la figure de synthèse : couleur et marqueur.
+FAMILLES = {
+    "PCA simple": (BLEU, "o"),
+    "PCA blanchie": ("#eb6834", "s"),
+    "classes pondérées (balanced)": ("#1baf7a", "^"),
+}
 SOLVER = "lbfgs"
 MAX_ITER = 1000
 LABELS = list(config.LABEL_VERS_NOM)
@@ -532,13 +541,23 @@ def afficher_tableau(resultats: pd.DataFrame) -> None:
     print(tableau.to_string(float_format="{:.4f}".format))
 
 
+def dossier_grille(limit: int | None) -> Path:
+    """Dossier des résultats comparés (CSV et figure de synthèse)."""
+    return config.dossier_sortie(config.EVALUATION_DIR, limit) / "grille"
+
+
+def enregistrer_resultats(resultats: pd.DataFrame, limit: int | None) -> Path:
+    """Écrit resultats_grille.csv et renvoie son chemin."""
+    chemin = dossier_grille(limit) / "resultats_grille.csv"
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    resultats.to_csv(chemin, index=False)
+    return chemin
+
+
 def publier_resultats(limit: int | None) -> None:
     """Écrit resultats_grille.csv et affiche le tableau trié."""
     resultats = classer_runs(limit)
-    dossier = config.dossier_sortie(config.EVALUATION_DIR, limit) / "grille"
-    dossier.mkdir(parents=True, exist_ok=True)
-    chemin = dossier / "resultats_grille.csv"
-    resultats.to_csv(chemin, index=False)
+    chemin = enregistrer_resultats(resultats, limit)
     print(
         "\nRésultats triés par macro-F1 de validation "
         f"({len(resultats)} configurations) :"
@@ -547,7 +566,7 @@ def publier_resultats(limit: int | None) -> None:
     print(f"Tableau complet : {chemin}")
 
 
-def _ecrire_json(chemin: Path, contenu: dict) -> None:
+def ecrire_json(chemin: Path, contenu: dict) -> None:
     """Écrit un JSON lisible en UTF-8, en créant le dossier si besoin."""
     chemin.parent.mkdir(parents=True, exist_ok=True)
     chemin.write_text(
@@ -555,7 +574,7 @@ def _ecrire_json(chemin: Path, contenu: dict) -> None:
     )
 
 
-def _maintenant() -> str:
+def maintenant() -> str:
     """Date et heure locales, avec le fuseau."""
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -563,6 +582,21 @@ def _maintenant() -> str:
 def chemin_meilleure_config(limit: int | None) -> Path:
     """Emplacement de meilleure_config.json."""
     return config.dossier_sortie(config.MODELS_DIR, limit) / "meilleure_config.json"
+
+
+def chemin_modele_final(limit: int | None) -> Path:
+    """Emplacement du modèle final ; sa description est à côté, en .json."""
+    return config.dossier_sortie(config.MODELS_DIR, limit) / "modele_final.joblib"
+
+
+def lire_configuration(parametres: dict) -> Configuration:
+    """Configuration décrite par la clé ``parametres`` d'un fichier JSON."""
+    return Configuration(
+        parametres["pca_components"],
+        parametres["C"],
+        parametres["class_weight"],
+        parametres.get("whiten", False),  # absent des fichiers plus anciens
+    )
 
 
 def lire_meilleure_config(limit: int | None) -> tuple[Configuration, dict]:
@@ -577,14 +611,126 @@ def lire_meilleure_config(limit: int | None) -> tuple[Configuration, dict]:
         raise ValueError(
             f"{chemin} correspond à d'autres données : relancez selectionner."
         )
-    parametres = contenu["parametres"]
-    configuration = Configuration(
-        parametres["pca_components"],
-        parametres["C"],
-        parametres["class_weight"],
-        parametres.get("whiten", False),  # absent des fichiers plus anciens
+    return lire_configuration(contenu["parametres"]), contenu
+
+
+# --- Figure de synthèse ------------------------------------------------------
+
+
+def tableau_synthese(resultats: pd.DataFrame) -> pd.DataFrame:
+    """Meilleure ligne (macro-F1 de validation) par famille et nombre de composantes.
+
+    Les modèles sans PCA forment une famille à part, pondérés ou non.
+    """
+    # Une seule ligne par configuration : la plus récente.
+    uniques = resultats.sort_values("debut", ascending=False).drop_duplicates("run_name")
+    simple, blanchie, ponderee = FAMILLES
+    familles = np.select(
+        [
+            uniques["pca_components"] == 0,
+            uniques["class_weight"] == "balanced",
+            uniques["whiten"],
+        ],
+        [SANS_PCA, ponderee, blanchie],
+        default=simple,
     )
-    return configuration, contenu
+    uniques = trier_par_simplicite(uniques.assign(famille=familles)).sort_values(
+        "val_macro_f1", ascending=False, kind="stable"
+    )
+    colonnes = ["famille", "pca_components", "C", "class_weight", "whiten"]
+    colonnes += ["val_macro_f1", "val_accuracy", "train_macro_f1", "run_name", "run_id"]
+    return (
+        uniques.drop_duplicates(["famille", "pca_components"])
+        .sort_values(["famille", "pca_components"], ignore_index=True)[colonnes]
+    )
+
+
+def figure_synthese(synthese: pd.DataFrame, retenue: pd.Series | None) -> Figure:
+    """Macro-F1 selon le nombre de composantes, et surapprentissage.
+
+    À gauche, une courbe par famille (meilleur C pour chaque k) et le modèle
+    sans PCA en référence ; à droite, train et validation pour la PCA simple.
+    ``retenue`` est la ligne de resultats_grille.csv à mettre en évidence.
+    """
+    figure = Figure(figsize=(13, 5.4), layout="constrained")
+    axe, axe_ecart = figure.subplots(1, 2, width_ratios=(1.7, 1))
+    for famille, (couleur, marqueur) in FAMILLES.items():
+        lignes = synthese[synthese["famille"] == famille]
+        if len(lignes):
+            axe.plot(
+                lignes["pca_components"], lignes["val_macro_f1"],
+                color=couleur, marker=marqueur, ms=7, lw=2, label=famille,
+            )
+    brute = synthese[synthese["famille"] == SANS_PCA]
+    if len(brute):
+        score = brute["val_macro_f1"].iloc[0]
+        axe.axhline(score, color=GRIS, ls="--", lw=1)
+        axe.plot(
+            config.NB_PIXELS, score, "D", color=GRIS, ms=8,
+            label=f"{SANS_PCA} ({config.NB_PIXELS} pixels)",
+        )
+    if retenue is not None:
+        axe.plot(
+            retenue["pca_components"] or config.NB_PIXELS, retenue["val_macro_f1"],
+            "o", ms=17, mfc="none", mec="black", mew=1.8, ls="none",
+            label=f"retenue : {retenue['run_name']}",
+        )
+    axe.set(
+        title="Meilleur C pour chaque nombre de composantes",
+        ylabel="Macro-F1 de validation",
+    )
+    axe.legend(fontsize=9)
+
+    simple = synthese[synthese["famille"] == next(iter(FAMILLES))]
+    for colonne, nom, style, couleur in (
+        ("train_macro_f1", "train", "--", GRIS),
+        ("val_macro_f1", "validation", "-", BLEU),
+    ):
+        axe_ecart.plot(
+            simple["pca_components"], simple[colonne],
+            color=couleur, ls=style, marker="o", ms=6, lw=2, label=nom,
+        )
+    axe_ecart.set(title="PCA simple : écart train / validation", ylabel="Macro-F1")
+    axe_ecart.legend(fontsize=9)
+
+    for zone, lignes in ((axe, synthese), (axe_ecart, simple)):
+        valeurs_k = sorted(set(lignes["pca_components"].replace(0, config.NB_PIXELS)))
+        zone.set_xscale("log")
+        zone.set_xticks(valeurs_k, [str(k) for k in valeurs_k], rotation=45)
+        zone.minorticks_off()
+        zone.set_xlabel("Nombre de composantes (échelle logarithmique)")
+        zone.grid(alpha=0.25)
+        zone.spines[["top", "right"]].set_visible(False)
+    figure.supxlabel(
+        f"Les écarts inférieurs à environ {BRUIT_VALIDATION:g} restent dans le bruit "
+        "de la validation.".replace("0.", "0,"),
+        fontsize=10,
+    )
+    return figure
+
+
+def publier_synthese(limit: int | None) -> Path:
+    """Écrit synthese_grille.csv et .png à partir de resultats_grille.csv."""
+    dossier = dossier_grille(limit)
+    source = dossier / "resultats_grille.csv"
+    if not source.is_file():
+        raise FileNotFoundError(
+            f"{source} introuvable : lancez d'abord la sous-commande grille."
+        )
+    # "none" est une valeur de class_weight, pas une donnée manquante.
+    resultats = pd.read_csv(source, keep_default_na=False, na_values=[""])
+    retenue = None
+    try:
+        nom = lire_meilleure_config(limit)[1]["mlflow"]["run_name"]
+        retenue = resultats[resultats["run_name"] == nom].iloc[0]
+    except (FileNotFoundError, ValueError, IndexError):
+        print("[ATTENTION] Configuration retenue inconnue : absente de la figure.")
+    synthese = tableau_synthese(resultats)
+    synthese.to_csv(dossier / "synthese_grille.csv", index=False)
+    chemin = dossier / "synthese_grille.png"
+    figure_synthese(synthese, retenue).savefig(chemin, dpi=150)
+    print(f"Figure de synthèse : {chemin}")
+    return chemin
 
 
 # --- Sous-commandes ----------------------------------------------------------
@@ -723,6 +869,26 @@ def afficher_classes(retenue: pd.Series) -> None:
         print(f"{config.LABEL_VERS_NOM[label]:<10}{f1:>10.4f}{rappel:>12.4f}")
 
 
+def conserver_run_final(nom: str, limit: int | None) -> str | None:
+    """Run final déjà noté dans meilleure_config.json, s'il est toujours valable.
+
+    Il ne l'est que si la configuration retenue, de nom ``nom``, n'a pas changé.
+    """
+    try:
+        ancien = lire_meilleure_config(limit)[1]["mlflow"]
+    except (FileNotFoundError, ValueError):  # première sélection, ou autre cache
+        return None
+    run_final = ancien.get("run_final")
+    if run_final and ancien["run_name"] != nom:
+        print(
+            f"[ATTENTION] La configuration retenue change ({ancien['run_name']} -> "
+            f"{nom}) : l'ancien modèle final n'est plus valable, relancez la "
+            "sous-commande final."
+        )
+        return None
+    return run_final
+
+
 def selectionner(limit: int | None) -> None:
     """Retient une configuration et écrit meilleure_config.json.
 
@@ -773,15 +939,18 @@ def selectionner(limit: int | None) -> None:
             "experience": suivi.nom_experience(limit),
             "run_id": retenue["run_id"],
             "run_name": retenue["run_name"],
-            "run_final": None,  # rempli par la sous-commande final
+            # None tant que la sous-commande final n'a pas été lancée.
+            "run_final": conserver_run_final(retenue["run_name"], limit),
             "runs_compares": dict(zip(resultats["run_name"], resultats["run_id"])),
         },
         "nb_runs_compares": len(resultats),
-        "date": _maintenant(),
+        "date": maintenant(),
     }
     chemin = chemin_meilleure_config(limit)
-    _ecrire_json(chemin, contenu)
+    ecrire_json(chemin, contenu)
     print(f"Sélection enregistrée : {chemin}")
+    enregistrer_resultats(resultats, limit)  # la figure relit ce fichier
+    publier_synthese(limit)
 
 
 def final_deja_fait(chemin: Path, run_selection: str, dernier: Run | None) -> bool:
@@ -809,7 +978,7 @@ def lancer_final(lot: str, limit: int | None, reprendre: bool) -> None:
     nom = f"final_{configuration.nom}"
     anciens = [r for r in runs_comparables(limit, ("final",)) if r.info.run_name == nom]
     dernier = anciens[0] if anciens else None
-    chemin = config.dossier_sortie(config.MODELS_DIR, limit) / "modele_final.joblib"
+    chemin = chemin_modele_final(limit)
     if reprendre and final_deja_fait(chemin, selection["mlflow"]["run_id"], dernier):
         print(f"Déjà fait, ignoré : {nom}")
         run_final = dernier.info.run_id
@@ -818,7 +987,7 @@ def lancer_final(lot: str, limit: int | None, reprendre: bool) -> None:
         run_final = entrainer_final(configuration, selection, chemin, lot, limit)
         avertir_doublons(len(anciens))
     selection["mlflow"]["run_final"] = run_final
-    _ecrire_json(chemin_meilleure_config(limit), selection)
+    ecrire_json(chemin_meilleure_config(limit), selection)
 
 
 def entrainer_final(
@@ -871,9 +1040,9 @@ def entrainer_final(
                 "joblib": joblib.__version__,
                 "mlflow": mlflow.__version__,
             },
-            "date": _maintenant(),
+            "date": maintenant(),
         }
-        _ecrire_json(chemin.with_suffix(".json"), description)
+        ecrire_json(chemin.with_suffix(".json"), description)
         mlflow.log_artifact(str(chemin), "modele")
         mlflow.log_artifact(str(chemin.with_suffix(".json")), "modele")
     print(f"Modèle sauvegardé : {chemin} ({metriques['fit_seconds']:.1f} s)")
@@ -906,7 +1075,7 @@ def lancer_tout(
 # --- Ligne de commande -------------------------------------------------------
 
 
-def _entier_positif(texte: str) -> int:
+def entier_positif(texte: str) -> int:
     """Type argparse : entier >= 1."""
     valeur = int(texte)
     if valeur < 1:
@@ -927,7 +1096,7 @@ def creer_parseur() -> argparse.ArgumentParser:
     limite = argparse.ArgumentParser(add_help=False)
     limite.add_argument(
         "--limit-per-class",
-        type=_entier_positif,
+        type=entier_positif,
         metavar="N",
         help="essai réduit sur le cache limit_N (expérience et dossiers séparés)",
     )
@@ -948,7 +1117,7 @@ def creer_parseur() -> argparse.ArgumentParser:
     )
     grille = argparse.ArgumentParser(add_help=False, parents=[entrainement])
     grille.add_argument(
-        "--pca", type=_entier_positif, nargs="+", default=GRILLE_PCA, metavar="K",
+        "--pca", type=entier_positif, nargs="+", default=GRILLE_PCA, metavar="K",
         help="nombres de composantes à tester (sans effet sur l'extension)",
     )
 
@@ -962,7 +1131,7 @@ def creer_parseur() -> argparse.ArgumentParser:
         "desequilibre", parents=[entrainement], help="teste class_weight=balanced"
     )
     desequilibre.add_argument(
-        "--pca", type=_entier_positif, metavar="K",
+        "--pca", type=entier_positif, metavar="K",
         help="nombre de composantes (défaut : celui de meilleure_config.json)",
     )
     sous.add_parser(
@@ -972,14 +1141,15 @@ def creer_parseur() -> argparse.ArgumentParser:
     sous.add_parser("selectionner", parents=[limite], help="retient une configuration")
     sous.add_parser("final", parents=[reprise], help="réentraîne sur train + val")
     sous.add_parser("tout", parents=[grille, brute], help="enchaîne les cinq étapes")
+    sous.add_parser("figure", parents=[limite], help="refait la figure de synthèse")
     return parseur
 
 
 def executer(args: argparse.Namespace) -> None:
     """Lance la sous-commande demandée."""
     limit = args.limit_per_class
-    if args.commande == "selectionner":  # n'entraîne rien
-        selectionner(limit)
+    if args.commande in ("selectionner", "figure"):  # n'entraînent rien
+        (selectionner if args.commande == "selectionner" else publier_synthese)(limit)
         return
     lot, reprendre = suivi.nouveau_lot(), args.reprendre
     if not reprendre:

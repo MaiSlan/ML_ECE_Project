@@ -11,7 +11,6 @@ numpy>=2.1
 pandas>=2.2.3
 scikit-learn>=1.5.2
 matplotlib>=3.9.2
-seaborn>=0.13.2
 Pillow>=11.0
 mlflow>=2.18
 joblib>=1.4.2

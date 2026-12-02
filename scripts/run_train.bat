@@ -9,6 +9,7 @@ rem     run_train.bat tout --sans-baseline-brute    sans les modeles sans PCA
 rem     run_train.bat extension --reprendre          l'extension seule
 rem     run_train.bat grille --pca 100 --c 0.1 1
 rem     run_train.bat tout --limit-per-class 50    essai rapide
+rem     run_train.bat figure               refait la figure de synthese
 rem     run_train.bat --help               aide
 rem
 rem Sans sous-commande, "tout" est utilise (options acceptees).
@@ -27,6 +28,7 @@ if defined PREMIER if "%PREMIER:~0,2%"=="--" set "COMMANDE=tout"
 if "%PREMIER%"=="--help" set "COMMANDE="
 
 echo === Entrainement FER2013 ===
+echo [INFO] Threads de calcul : OMP_NUM_THREADS=%OMP_NUM_THREADS%
 echo [INFO] L'entrainement complet peut etre long selon le PC. Ne lancez rien d'autre
 echo        de lourd en meme temps et gardez le PC branche et sans mise en veille.
 echo        Ctrl+C pour interrompre, puis --reprendre pour continuer.
