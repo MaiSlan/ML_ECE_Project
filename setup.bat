@@ -195,6 +195,7 @@ echo.
 echo === Installation terminee ===
 echo Commandes suivantes :
 call :commande run_preprocess.bat "preparer les donnees (images vers tableaux)"
+call :commande run_pca.bat        "analyser la PCA (variance, composantes, reconstructions)"
 call :commande run_train.bat      "entrainer les modeles (PCA + regression logistique)"
 call :commande run_evaluate.bat   "evaluer le meilleur modele sur le jeu de test"
 call :commande run_pipeline.bat   "enchainer toutes les etapes"

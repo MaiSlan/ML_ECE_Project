@@ -51,15 +51,17 @@ class Donnees:
     l'image existe aussi dans train ou val. Ce champ est informatif : il sert
     à présenter les métriques finales avec et sans doublons, jamais à
     l'apprentissage ni au choix du modèle.
+
+    Les trois champs du test valent None si le test n'a pas été chargé.
     """
 
     X_train: np.ndarray
     y_train: np.ndarray
     X_val: np.ndarray
     y_val: np.ndarray
-    X_test: np.ndarray
-    y_test: np.ndarray
-    test_en_double: np.ndarray
+    X_test: np.ndarray | None = None
+    y_test: np.ndarray | None = None
+    test_en_double: np.ndarray | None = None
 
 
 # --- Lecture des images ------------------------------------------------------
@@ -319,8 +321,14 @@ def preparer_donnees(limit_per_class: int | None = None, force: bool = False) ->
     return dossier
 
 
-def charger_donnees(limit_per_class: int | None = None) -> Donnees:
-    """Lit le cache : X normalisés dans [0, 1], y et ``test_en_double``."""
+def charger_donnees(
+    limit_per_class: int | None = None, inclure_test: bool = True
+) -> Donnees:
+    """Lit le cache : X normalisés dans [0, 1], y et ``test_en_double``.
+
+    Avec ``inclure_test=False``, aucun fichier du jeu de test n'est ouvert :
+    c'est le mode obligatoire pour tout le code d'apprentissage et de sélection.
+    """
     dossier = dossier_cache(limit_per_class)
     if not cache_valide(dossier, limit_per_class):
         raise FileNotFoundError(
@@ -328,10 +336,11 @@ def charger_donnees(limit_per_class: int | None = None) -> Donnees:
             "Lancez d'abord scripts\\run_preprocess.bat (ou preparer_donnees())."
         )
     tableaux = {}
-    for split in SPLITS:
+    for split in SPLITS if inclure_test else ("train", "val"):
         tableaux[f"X_{split}"] = normaliser(np.load(dossier / f"X_{split}.npy"))
         tableaux[f"y_{split}"] = np.load(dossier / f"y_{split}.npy")
-    tableaux["test_en_double"] = np.load(dossier / "test_en_double.npy")
+    if inclure_test:
+        tableaux["test_en_double"] = np.load(dossier / "test_en_double.npy")
     return Donnees(**tableaux)
 
 

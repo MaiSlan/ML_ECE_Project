@@ -17,6 +17,15 @@ def _chemin(variable: str, defaut: Path) -> Path:
 
 DATA_DIR = _chemin("FER2013_DATA_DIR", Path("data"))
 PROCESSED_DIR = _chemin("FER2013_PROCESSED_DIR", DATA_DIR / "processed")
+MODELS_DIR = _chemin("FER2013_MODELS_DIR", Path("models"))
+EVALUATION_DIR = _chemin("FER2013_EVALUATION_DIR", Path("evaluation"))
+MLARTIFACTS_DIR = _chemin("FER2013_MLARTIFACTS_DIR", Path("mlartifacts"))
+
+
+def dossier_sortie(base: Path, limit_per_class: int | None) -> Path:
+    """Dossier de sortie ; les essais réduits (smoke) vont dans ``smoke``."""
+    return base if limit_per_class is None else base / "smoke"
+
 
 SEED = 42
 # Validation = 1 pli sur 10 de data/train, soit environ 10 % des images.
