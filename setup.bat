@@ -199,7 +199,7 @@ call :commande run_pca.bat        "analyser la PCA (variance, composantes, recon
 call :commande run_train.bat      "entrainer les modeles (PCA + regression logistique)"
 call :commande run_evaluate.bat   "evaluer le modele final sur le jeu de test (une seule fois)"
 call :commande run_pipeline.bat   "enchainer preparation, entrainement et evaluation"
-call :commande run_notebook.bat   "ouvrir le notebook dans JupyterLab"
+call :commande run_notebook.bat   "ouvrir le notebook dans JupyterLab (--executer : le regenerer et l'executer)"
 call :commande run_mlflow.bat     "interface MLflow (http://127.0.0.1:5000)"
 call :commande docker_airflow.bat "demarrer Airflow avec Docker"
 if "%DONNEES_OK%"=="1" goto fin
