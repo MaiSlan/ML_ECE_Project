@@ -1,0 +1,4 @@
+# Poste de développement : pipeline + notebook
+-r requirements.txt
+jupyterlab>=4.2
+ipykernel>=6.29

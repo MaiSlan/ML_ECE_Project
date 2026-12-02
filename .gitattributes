@@ -1,0 +1,8 @@
+# Fins de ligne fixes : CRLF pour cmd.exe, LF pour les conteneurs Linux
+*.bat text eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
+Dockerfile* text eol=lf
+*.yml text eol=lf
+*.txt text eol=lf
+*.md text eol=lf

@@ -1,0 +1,34 @@
+# Environnement et caches Python
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Données (FER2013, à télécharger depuis Kaggle)
+/data/
+
+# Suivi MLflow et sorties du pipeline
+/mlruns/
+/mlartifacts/
+/mlflow.db
+/models/
+/evaluation/
+*.npy
+*.joblib
+
+# Secrets et configuration locale
+.env
+
+# Fichiers de l'assistant Claude Code (restent sur la machine de construction)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Editeurs, systeme et caches divers
+.vscode/
+.idea/
+.pytest_cache/
+*.egg-info/
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store

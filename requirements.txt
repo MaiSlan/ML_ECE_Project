@@ -1,0 +1,17 @@
+# Dépendances du pipeline (poste local + future image Docker).
+# - Bornes basses uniquement (>=), pas de versions exactes figées :
+#   Python 3.10 à 3.13 n'ont pas tous accès aux mêmes versions.
+# - Windows : les wheels torch de PyPI sont CPU uniquement, rien à configurer.
+# - Docker (Linux) : utiliser l'index CPU https://download.pytorch.org/whl/cpu
+#   pour torch/torchvision, sinon PyPI installe les bibliothèques CUDA.
+# - apache-airflow n'est volontairement pas ici (Docker uniquement).
+torch>=2.6
+torchvision>=0.21
+numpy>=2.1
+pandas>=2.2.3
+scikit-learn>=1.5.2
+matplotlib>=3.9.2
+seaborn>=0.13.2
+Pillow>=11.0
+mlflow>=2.18
+joblib>=1.4.2
