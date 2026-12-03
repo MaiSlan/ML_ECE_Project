@@ -296,7 +296,7 @@ L'analyse complète, section par section, est dans le notebook.
 - **Test utilisé une seule fois.** Le jeu de test n'est chargé que par `evaluate.py`, après le choix du modèle ; l'entraînement n'ouvre jamais ses fichiers (contrôlé par un test automatique). Une seconde évaluation est refusée sauf demande explicite.
 - **Deux versions du résultat.** Le test complet (officiel) et le test sans les 568 doublons sont rapportés, avec les scores par classe et des intervalles de confiance, jamais l'accuracy seule.
 - **Critère et règle de sélection fixés à l'avance.** Macro-F1 de validation ; parmi les configurations à moins de 0,003 du meilleur, la plus simple est retenue.
-- **Reproductibilité.** Graine 42 partout, cache de prétraitement déterministe, versions de bibliothèques enregistrées. Deux exécutions complètes donnent des scores identiques à 0,001 près pour les modèles convergés.
+- **Reproductibilité.** Graine 42 partout, cache de prétraitement déterministe, versions de bibliothèques enregistrées. Deux exécutions complètes sur la même machine donnent des scores identiques à 0,001 près pour les modèles convergés. Sur une autre machine (par exemple Colab, avec d'autres versions de Python et de scikit-learn), les scores de validation de la grille se décalent d'environ 0,005 ; comme les dix meilleures configurations sont à moins de 0,003 les unes des autres, la configuration retenue peut alors changer (observé sur Colab : `pca200_C0.01_cwnone`, macro-F1 de test 0,29 au lieu de 0,31) sans que le niveau de performance change.
 
 ## 12. Limites
 
@@ -311,7 +311,7 @@ L'analyse complète, section par section, est dans le notebook.
 
 - Les résultats de référence (configuration retenue, métriques de test, grille complète) sont conservés dans [`docs/resultats/`](docs/resultats/).
 - Machine de référence : Windows, Python 3.11.5, torch 2.15, scikit-learn 1.9.1, 8 Go de RAM, 8 threads de calcul.
-- Les temps de calcul et, à 0,001 près, les scores peuvent varier avec le nombre de threads et la version de scikit-learn.
+- Les temps de calcul et les scores varient avec le nombre de threads et les versions de Python et de scikit-learn (de l'ordre de 0,001 sur une même machine, jusqu'à 0,005 en validation et 0,02 en macro-F1 de test d'une machine à l'autre, à cause d'un changement possible de configuration retenue). Les chiffres de référence du rapport sont ceux de `docs/resultats/`.
 
 ## 14. Structure du dépôt
 
