@@ -2,7 +2,8 @@
 
 Projet de Machine Learning (M2). Un pipeline complet, du prétraitement PyTorch à l'orchestration Airflow, qui classe des visages 48x48 en 7 émotions avec **une PCA suivie d'une régression logistique multinomiale** (aucun autre modèle), les expériences étant suivies avec **MLflow**.
 
-Équipe : _à compléter (noms des trois membres)_.
+Classe de Machine Learning ECE Paris. Data Engineer App.
+Équipe : Cyprien Berthelot, Mathis Verrier, Basile Herquelle.
 
 [![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MaiSlan/ML_ECE_Project/blob/main/notebooks/FER2013_ML.ipynb)
 
@@ -169,9 +170,14 @@ scripts\run_notebook.bat --executer   :: reconstruit et exécute le notebook, sa
 scripts\run_notebook.bat --smoke --executer   :: essai rapide, dans un dossier isolé
 ```
 
-Le notebook affiche les résultats déjà enregistrés (grille, évaluation sur le test) et ne relance ni l'entraînement long, ni l'évaluation du test. Les drapeaux `RECALCULER` et `MODE_RAPIDE` sont au début du notebook.
+En local, le notebook affiche les résultats déjà enregistrés (grille, évaluation sur le test) et ne relance ni l'entraînement long, ni l'évaluation du test. Les drapeaux `RECALCULER` et `MODE_RAPIDE` sont au début du notebook.
 
-**Sur Google Colab** : cliquer sur le badge en haut de ce fichier (le dépôt doit être public). La cellule de configuration détecte Colab, clone le dépôt, installe les dépendances et règle les chemins. Sur une session neuve il n'existe encore aucun résultat : le notebook lance alors tout le pipeline, puis évalue le test une seule fois. Le jeu de données est téléchargé avec `kagglehub` si des identifiants Kaggle sont disponibles ; sinon il faut déposer `train/` et `test/` dans `data/`.
+**Sur Google Colab** : cliquer sur le badge en haut de ce fichier (le dépôt doit rester public ; un compte Google est nécessaire pour exécuter les cellules). La première cellule détecte Colab, clone le dépôt, installe les dépendances et règle les chemins. Une session neuve ne contient aucun résultat : le notebook lance donc tout le pipeline (entraînement, puis une seule évaluation sur le test). Deux modes, à choisir dans la première cellule avant « Exécuter tout » :
+
+- `MODE_RAPIDE = True` : 50 images par classe, quelques minutes ; les chiffres ne sont pas représentatifs, ce mode sert à vérifier que tout s'exécute ;
+- `MODE_RAPIDE = False` (défaut) : données complètes ; plus long que sur un PC de bureau, prévoir plusieurs dizaines de minutes.
+
+Si l'on change ce réglage après une première exécution, redémarrer l'environnement d'exécution avant de relancer. Les chiffres commentés dans le texte du notebook viennent de l'exécution de référence (`docs/resultats/`) : une réexécution peut donner de légères différences. Le jeu de données est téléchargé avec `kagglehub` ; si ce téléchargement échoue, déposer `archive.zip` (ou les dossiers `train/` et `test/`) dans le dossier `/content` de Colab.
 
 ## 8. Lancer MLflow
 

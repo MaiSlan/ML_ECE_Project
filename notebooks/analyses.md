@@ -36,6 +36,8 @@ Chaque bloc est placé juste après les cellules indiquées :
 
 **Numérotation des classes.** Le sujet numérote les classes dans un ordre (colère 0, dégoût 1, peur 2, joie 3, tristesse 4, surprise 5, neutre 6) qui n'est pas l'ordre alphabétique des dossiers utilisé par torchvision. Le projet applique une correspondance explicite, ce qui évite de mélanger « neutre », « tristesse » et « surprise » sans erreur visible.
 
+**À propos des chiffres.** Les commentaires de ce notebook s'appuient sur l'exécution de référence de l'équipe (fichiers de `docs/resultats/`). Une réexécution, par exemple sur Colab, peut donner de légères différences (de l'ordre de 0,001 en macro-F1 pour les modèles convergés), et le mode rapide (50 images par classe) donne des chiffres sans valeur : dans ce cas les tableaux affichés ne correspondent pas aux valeurs citées dans le texte.
+
 **Contraintes respectées.** Chaîne imposée : prétraitement PyTorch, PCA, régression logistique multinomiale (et rien d'autre), suivi MLflow, orchestration Airflow. Le jeu de test n'est utilisé qu'une seule fois, à la fin.
 
 ## ANALYSE_2
@@ -58,7 +60,7 @@ Cette analyse a été faite avant tout entraînement, comme le demande le sujet.
 
 Les images ne sont pas des portraits standardisés : on y voit des visages inclinés ou tournés, des mains devant la bouche, des lunettes, des enfants, des visages âgés, et même quelques illustrations. Cette variété explique en partie la difficulté du problème pour un modèle qui ne regarde que les pixels.
 
-Les images moyennes par classe se ressemblent beaucoup : la forme générale du visage domine, les différences d'expression sont des écarts faibles autour d'elle. Du côté de l'intensité, la luminosité moyenne varie de 121 (tristesse) à 146 (surprise), pour une moyenne générale de 129,5, alors que l'écart-type à l'intérieur de chaque classe est d'environ 32. Le contraste moyen est presque identique d'une classe à l'autre (52 à 55). La luminosité apporte donc un signal faible, mais pas nul, que même un modèle linéaire peut exploiter, et il ne suffira pas à séparer les émotions.
+Du côté de l'intensité, la luminosité moyenne varie de 121 (tristesse) à 146 (surprise), pour une moyenne générale de 129,5, alors que l'écart-type à l'intérieur de chaque classe est d'environ 32. Le contraste moyen est presque identique d'une classe à l'autre (52 à 55). La luminosité apporte donc un signal faible, mais pas nul, que même un modèle linéaire peut exploiter, et il ne suffira pas à séparer les émotions.
 
 Onze images sont uniformes (un seul niveau de gris). Elles ne représentent que 0,04 % du train et sont conservées telles quelles.
 
@@ -124,7 +126,7 @@ Nous avons comparé 49 configurations sur la même validation, de la meilleure (
 
 ## ANALYSE_7b
 
-**Nombre de composantes k.** Avec le meilleur C pour chaque k, le macro-F1 de validation passe de 0,261 (k = 50) à 0,281 (100), 0,284 (150) et 0,297 (200) : le gain de 50 à 200 est d'environ 0,035, nettement supérieur au bruit de validation (de l'ordre de 0,01, voir la figure). Au-delà de 200 la courbe n'est plus monotone (0,277 à k = 300, 0,285 à 400, 0,305 à 600) : ces écarts restent proches du bruit. Les pixels bruts donnent 0,293, c'est-à-dire autant que la PCA à 600 composantes, pour un temps d'ajustement six fois plus long. La PCA réduit donc la dimension de 2 304 à 600 sans perte mesurable. L'écart entre le score d'apprentissage et celui de validation grandit avec k (0,366 contre 0,305 à k = 600), signe d'un début de sur-apprentissage.
+**Nombre de composantes k.** Avec le meilleur C pour chaque k, le macro-F1 de validation passe de 0,261 (k = 50) à 0,281 (100), 0,284 (150) et 0,297 (200) : le gain de 50 à 200 est d'environ 0,035, nettement supérieur au bruit de validation (de l'ordre de 0,01, voir la figure). Au-delà de 200 la courbe n'est plus monotone (0,277 à k = 300, 0,285 à 400, 0,305 à 600) : ces écarts restent proches du bruit. Les pixels bruts donnent 0,293, à peine moins que la PCA à 600 composantes (écart dans le bruit), pour un temps d'ajustement six fois plus long. La PCA réduit donc la dimension de 2 304 à 600 sans perte mesurable. L'écart entre le score d'apprentissage et celui de validation grandit avec k (0,366 contre 0,305 à k = 600), signe d'un début de sur-apprentissage.
 
 **Régularisation C.** Pour k ≤ 150, C a un effet très faible (moins de 0,002 d'écart dès C = 0,1). Pour k grand, il compte davantage : à k = 200, C = 0,01 donne 0,284 contre 0,296 pour C = 1 ; à k = 600, C = 0,1 donne 0,288 contre 0,305 pour C = 1. Les valeurs C = 1 et C = 10 sont équivalentes.
 
@@ -236,7 +238,7 @@ Le modèle prédit « joie » 2 603 fois alors qu'il y a 1 774 images de joie (r
 
 **Ce que nous avons appris.**
 
-- **PCA.** Passer de 50 à 200 composantes améliore nettement le score (environ 0,035 de macro-F1) ; au-delà, les écarts sont dans le bruit. Une PCA à 600 composantes égale les pixels bruts avec quatre fois moins de variables et un ajustement six fois plus rapide. Le blanchiment accélère l'optimisation sans améliorer le modèle.
+- **PCA.** Passer de 50 à 200 composantes améliore nettement le score (environ 0,035 de macro-F1) ; au-delà, les écarts sont dans le bruit. Une PCA à 600 composantes fait au moins aussi bien que les pixels bruts (0,305 contre 0,293) avec quatre fois moins de variables et un ajustement six fois plus rapide. Le blanchiment accélère l'optimisation sans améliorer le modèle.
 - **Régularisation.** C compte peu avec peu de composantes et davantage avec beaucoup ; C = 1 suffit.
 - **Déséquilibre.** Pondérer les classes déplace les erreurs sans améliorer le macro-F1. Le modèle prend « joie » comme classe par défaut ; « dégoût » n'est pas apprise.
 - **Données.** 7,9 % du test sont des doublons de l'apprentissage, ce qui gonfle le résultat officiel de 0,027 de macro-F1 ; les étiquettes sont bruitées (étiquettes contradictoires, images sans visage).
