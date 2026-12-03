@@ -1,0 +1,112 @@
+{
+  "parametres": {
+    "pca_components": 600,
+    "whiten": false,
+    "C": 1.0,
+    "class_weight": null,
+    "solver": "lbfgs",
+    "max_iter": 1000,
+    "seed": 42
+  },
+  "version_cache": 2,
+  "limit_per_class": null,
+  "converged": true,
+  "metriques_validation": {
+    "val_accuracy": 0.36886102403343785,
+    "val_f1_angry": 0.20972644376899696,
+    "val_f1_disgust": 0.12307692307692308,
+    "val_f1_fear": 0.19822485207100593,
+    "val_f1_happy": 0.5380652547223812,
+    "val_f1_neutral": 0.35221421215242016,
+    "val_f1_sad": 0.29298067141403866,
+    "val_f1_surprise": 0.4174454828660436,
+    "val_macro_f1": 0.30453340572454424,
+    "val_macro_precision": 0.31827457296116285,
+    "val_macro_recall": 0.30629177448032835,
+    "val_recall_angry": 0.17293233082706766,
+    "val_recall_disgust": 0.09090909090909091,
+    "val_recall_fear": 0.16341463414634147,
+    "val_recall_happy": 0.651872399445215,
+    "val_recall_neutral": 0.3440643863179074,
+    "val_recall_sad": 0.2981366459627329,
+    "val_recall_surprise": 0.4227129337539432
+  },
+  "selection": {
+    "tolerance": 0.003,
+    "meilleur_macro_f1": 0.30453340572454424,
+    "candidats": [
+      {
+        "run_name": "pca600_C1_cwnone",
+        "run_id": "844cd98604024a6ca11a4defe3fdb2d6",
+        "val_macro_f1": 0.30453340572454424
+      },
+      {
+        "run_name": "pca600_C10_cwnone",
+        "run_id": "84581e9dd1ab48a68283e0599f1e8469",
+        "val_macro_f1": 0.30204466542171854
+      }
+    ],
+    "bords_de_grille": [
+      "nombre de composantes = 600 (maximum essayé)"
+    ]
+  },
+  "mlflow": {
+    "experience": "fer2013_pca_logreg",
+    "run_id": "844cd98604024a6ca11a4defe3fdb2d6",
+    "run_name": "pca600_C1_cwnone",
+    "run_final": "02c5d96af94a42b7a8a7b946c36efe28",
+    "runs_compares": {
+      "pca600_C1_cwnone": "844cd98604024a6ca11a4defe3fdb2d6",
+      "pca600_C10_cwnone": "84581e9dd1ab48a68283e0599f1e8469",
+      "pca200_C1_cwnone": "348a10022654470bb6b495f88234b6aa",
+      "pca200_C3_cwnone": "d36acc7598504f43960ae6de82fd2bb7",
+      "pca200_whiten_C1_cwnone": "4edfb0fc131d4e73b50a93dc855ba23d",
+      "pca200_whiten_C0.1_cwnone": "27ab166bfe674999a0afff61b99109ff",
+      "pca200_C10_cwnone": "ae01c45e6df04f1bbec829911306d902",
+      "nopca_C1_cwnone": "3b007cde5c744f64a9f384741bb2a1ee",
+      "nopca_C0.1_cwnone": "58b25ab14c0248dbb7c401168873ad07",
+      "pca600_C0.1_cwnone": "ca40b88faf6b4dae860523f27c8569a1",
+      "pca600_C0.1_cwbalanced": "ba44583841e34b9e8f142df4d6097a0c",
+      "pca400_C10_cwnone": "7f504afdf52747ce8f344b00af5e62df",
+      "pca400_C1_cwnone": "8b9f9b6f17544b1ca623ff6e0a54ccb1",
+      "nopca_C0.01_cwnone": "0af0ebe203c641bb916b353a917c76df",
+      "pca200_C0.01_cwnone": "c1550dd81d544414932ea0efeb84434c",
+      "pca150_C0.01_cwnone": "8b3501e206d24c958620688cf30c834e",
+      "pca400_C0.1_cwnone": "fe11259916924adbba924a57f0fec376",
+      "pca150_C1_cwnone": "a13a455361844f6aaba5c1ace6cd71c6",
+      "pca150_C10_cwnone": "8c526bdf63664aaeab57d5b81ec112b5",
+      "pca150_C3_cwnone": "32e2c493dd12429ca81b0da11256dd6c",
+      "pca150_C0.1_cwnone": "a3a8685afdf04477aac1169d3fed6cee",
+      "pca100_C3_cwnone": "7f2d56ccb1d342d889e34e15c0dc32a3",
+      "pca100_C10_cwnone": "5a5ef4ae0f9747558bb3106a956cfd8b",
+      "pca100_whiten_C1_cwnone": "bbde3edf775c4038b15505c0e08ff163",
+      "pca100_whiten_C0.1_cwnone": "03b6f1c0573f4dad9904e0514bc872f7",
+      "pca200_C1_cwbalanced": "80143996dcc440798d3e350b92d98046",
+      "pca200_C0.1_cwnone": "8bc4bc11e6f64af2af2bf7664438ba4f",
+      "pca100_C1_cwnone": "8abb09a130a04844883be3b657fd0000",
+      "pca200_C10_cwbalanced": "3653b04e94684fa6a593975036f0fe86",
+      "pca200_C3_cwbalanced": "7b73caeb407e442eb33b14939ae49914",
+      "pca200_whiten_C0.01_cwnone": "783324ce519949cab4f74f876119f845",
+      "pca100_C0.1_cwnone": "563ec8671c5241b49615c4bfb37028ef",
+      "pca600_C1_cwbalanced": "b1cffc82471e46b0b8c1755df3ee94cf",
+      "pca100_whiten_C0.01_cwnone": "fe5701df0e024828988a1497944e8183",
+      "pca200_C0.01_cwbalanced": "61a5166d9d0b40d18bac23b51fa08f22",
+      "pca200_C0.1_cwbalanced": "b3d26caf57294e6fa38de085c25b25a1",
+      "pca300_C0.1_cwnone": "704e9b27c8cd48deafc5e15393104a56",
+      "pca600_C10_cwbalanced": "35a42bdd190e4666a38ca5312a7054c0",
+      "pca100_C0.01_cwnone": "41d041b8804b41c6ad80bfb9c5881b00",
+      "pca300_C1_cwnone": "960a7726f48146549aabfe135f6253cc",
+      "pca300_whiten_C0.01_cwnone": "d6bc24054a5445988502eb768c2b3114",
+      "pca300_C10_cwnone": "f77013e45acf4f458b4a44d62c75d4e8",
+      "pca300_whiten_C0.1_cwnone": "8fc794329a4b484e94d8fe0fc31b6155",
+      "pca300_whiten_C1_cwnone": "dc74946f3f03456798f99cef16af58d7",
+      "pca50_C10_cwnone": "eee6b7fe39724bbd88fb7f43176b486d",
+      "pca50_C1_cwnone": "22c20ae40a8f405f8d50e17effa719c7",
+      "pca50_C3_cwnone": "e2dc1330cc1540bbabd02b30e8e73355",
+      "pca50_C0.01_cwnone": "85df264a92634de8ac9a07710ced4358",
+      "pca50_C0.1_cwnone": "3461cb8092c0439fa3cd16c5cc9743d4"
+    }
+  },
+  "nb_runs_compares": 49,
+  "date": "2026-12-02T16:17:40+01:00"
+}

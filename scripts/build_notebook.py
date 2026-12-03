@@ -55,9 +55,11 @@ INTRO_CONFIGURATION = """
 Cette partie prépare l'environnement, en local comme sur Google Colab, puis importe le code du projet (`src/fer2013`). Le notebook ne contient pas de logique métier : il appelle ces fonctions et affiche leurs résultats.
 
 - `MODE_RAPIDE = True` : essai sur 50 images par classe, dans un dossier temporaire séparé. Les chiffres obtenus ne sont pas représentatifs.
-- `RECALCULER = True` : lance l'entraînement complet à la section 7 (long). Les configurations déjà terminées sont conservées. Valeur par défaut : `True` sur Colab, `False` en local.
+- `RECALCULER = True` : lance l'entraînement à la section 7, complet (long) ou réduit à 50 images par classe (quelques minutes) si `MODE_RAPIDE = True`. Les configurations déjà terminées sont conservées. Valeur par défaut : `True` sur Colab, `False` en local.
 
-**Sur Colab**, les résultats enregistrés ne sont pas dans le dépôt : tout exécuter lance donc le pipeline complet (entraînement, puis une seule évaluation sur le jeu de test). Après une interruption de l'entraînement, tout réexécuter dans la même session reprend là où il s'était arrêté. Après un changement d'option, redémarrer le noyau et tout réexécuter.
+**En local**, avec `RECALCULER = False`, le notebook affiche les résultats déjà enregistrés. Ceux du mode rapide sont préparés par `scripts\\run_notebook.bat --smoke`.
+
+**Sur Colab**, les résultats enregistrés ne sont pas dans le dépôt : tout exécuter lance donc le pipeline (préparation, entraînement, puis une seule évaluation sur le jeu de test), complet ou réduit selon `MODE_RAPIDE`, sans autre étape. Après une interruption de l'entraînement, tout réexécuter dans la même session reprend là où il s'était arrêté. Après un changement d'option, redémarrer le noyau et tout réexécuter.
 """
 
 CONFIGURATION = (
@@ -184,16 +186,15 @@ def exiger(*chemins, script):
     if not manquants:
         return
     aide = f"lancez d'abord scripts\\\\{script}"
-    if MODE_RAPIDE:
-        aide = (
-            "lancez scripts\\\\run_notebook.bat --smoke, ou dans une cellule :\\n"
-            "  !python -m fer2013.preprocessing --limit-per-class 50\\n"
-            "  !python -m fer2013.train tout --limit-per-class 50"
-        )
-    elif COLAB:
+    if COLAB:
         aide = (
             "gardez RECALCULER = True (valeur par défaut sur Colab) dans la première cellule, "
             "redémarrez le noyau et réexécutez tout"
+        )
+    elif MODE_RAPIDE:
+        aide = (
+            "lancez scripts\\\\run_notebook.bat --smoke, ou mettez RECALCULER = True dans la première "
+            "cellule (entraînement réduit, quelques minutes), redémarrez le noyau et réexécutez tout"
         )
     raise FileNotFoundError(f"Il manque : {', '.join(manquants)}. Pour continuer, {aide}.")
 
@@ -595,7 +596,7 @@ display(train.figure_confusion(donnees.y_val, predit_val, f"Validation - {refere
         7,
         "Optimisation des hyperparamètres",
         """
-Plusieurs configurations sont comparées sur la même validation : la grille du sujet (k et C), des classes pondérées (`balanced`), puis une extension avec plus de composantes, une PCA blanchie et les pixels bruts sans PCA. Les résultats affichés ont été enregistrés par `scripts\\run_train.bat`.
+Plusieurs configurations sont comparées sur la même validation : la grille du sujet (k et C), des classes pondérées (`balanced`), puis une extension avec plus de composantes, une PCA blanchie et les pixels bruts sans PCA. Les résultats affichés ont été enregistrés par `scripts\\run_train.bat`, ou par la cellule suivante si `RECALCULER = True`.
 
 **Règle de sélection** : parmi les configurations dont le macro-F1 de validation est à 0,003 au plus du meilleur, on retient la plus simple. On préfère dans l'ordre le moins de composantes (sans PCA = la plus complexe), le plus petit C, les classes non pondérées, puis la PCA non blanchie.
 """,
@@ -604,9 +605,12 @@ Plusieurs configurations sont comparées sur la même validation : la grille du 
                 "tableau complet des configurations",
                 (
                     """
-# Entraînement complet, seulement sur demande ; ce qui est déjà terminé est conservé
-if RECALCULER and not MODE_RAPIDE:
-    train.executer(train.creer_parseur().parse_args(["tout", "--reprendre"]))
+# Entraînement seulement sur demande, réduit en mode rapide ; ce qui est déjà terminé est conservé
+if RECALCULER:
+    arguments = ["tout", "--reprendre"]
+    if MODE_RAPIDE:  # sorties et base MLflow isolées à la section 0
+        arguments += ["--limit-per-class", str(LIMITE)]
+    train.executer(train.creer_parseur().parse_args(arguments))
 
 fichier_grille = train.dossier_grille(LIMITE) / "resultats_grille.csv"
 exiger(fichier_grille, train.chemin_meilleure_config(LIMITE), script="run_train.bat")
@@ -739,7 +743,7 @@ with pd.option_context("display.max_rows", None):
 """,
                     """
 # Captures de l'interface web, si elles existent
-for capture in sorted((RACINE / "docs" / "captures").glob("*.png")):
+for capture in sorted((RACINE / "docs" / "captures").glob("mlflow_*.png")):
     print(capture.name)
     display(Image(filename=str(capture), width=950))
 """,

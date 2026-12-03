@@ -1,0 +1,153 @@
+Évaluation finale sur le jeu de test - pca600_C1_cwnone
+Run du modèle final : 02c5d96af94a42b7a8a7b946c36efe28
+Date : 2026-12-02T16:18:25+01:00
+
+=== Métriques globales ===
+                          Test complet  Test sans doublons      Doublons seuls
+images                            7178                6610                 568
+accuracy                        0.3757              0.3649              0.5018
+macro_precision                 0.3240              0.2818              0.5188
+macro_recall                    0.3091              0.2879              0.4336
+macro_f1                        0.3066              0.2796              0.4112
+weighted_f1                     0.3560              0.3439              0.5194
+
+Intervalles de confiance à 95 % (1000 tirages bootstrap) :
+  Test complet        accuracy  [0.3643 ; 0.3873]
+  Test complet        macro_f1  [0.2931 ; 0.3189]
+  Test sans doublons  accuracy  [0.3536 ; 0.3770]
+  Test sans doublons  macro_f1  [0.2694 ; 0.2895]
+
+=== Par classe : precision ===
+      nom  precision_complet  precision_sans_doublons  precision_ecart
+   colère             0.2395                   0.2137           0.0259
+   dégoût             0.1714                   0.0000           0.1714
+     peur             0.2652                   0.2470           0.0182
+     joie             0.4537                   0.4624          -0.0087
+tristesse             0.2950                   0.2959          -0.0009
+ surprise             0.5019                   0.4028           0.0991
+   neutre             0.3414                   0.3509          -0.0094
+
+=== Par classe : recall ===
+      nom  recall_complet  recall_sans_doublons  recall_ecart
+   colère          0.1555                0.1368        0.0188
+   dégoût          0.0541                0.0000        0.0541
+     peur          0.1699                0.1570        0.0129
+     joie          0.6657                0.6599        0.0059
+tristesse          0.2879                0.2868        0.0011
+ surprise          0.4886                0.4324        0.0562
+   neutre          0.3423                0.3423       -0.0000
+
+=== Par classe : f1 ===
+      nom  f1_complet  f1_sans_doublons  f1_ecart
+   colère      0.1886            0.1668    0.0218
+   dégoût      0.0822            0.0000    0.0822
+     peur      0.2071            0.1920    0.0152
+     joie      0.5396            0.5438   -0.0042
+tristesse      0.2914            0.2913    0.0001
+ surprise      0.4951            0.4171    0.0781
+   neutre      0.3418            0.3465   -0.0047
+
+=== Confusions - Test complet ===
+Classes de la mieux à la moins bien reconnue (F1) :
+  joie 0.5396, surprise 0.4951, neutre 0.3418, tristesse 0.2914, peur 0.2071, colère 0.1886, dégoût 0.0822
+
+Classes de la mieux à la moins bien reconnue (rappel) :
+  joie 0.6657, surprise 0.4886, neutre 0.3423, tristesse 0.2879, peur 0.1699, colère 0.1555, dégoût 0.0541
+
+5 confusions les plus fréquentes :
+vraie_classe classe_predite  nombre  part_vraie_classe
+   tristesse           joie     332             0.2662
+      neutre           joie     324             0.2628
+      colère           joie     315             0.3288
+        peur           joie     273             0.2666
+   tristesse         neutre     241             0.1933
+
+Paires les plus confondues entre elles (part = total / images des deux classes) :
+ classe_a  classe_b  a_vers_b  b_vers_a  total   part
+     joie tristesse       186       332    518 0.1715
+     joie    neutre       160       324    484 0.1610
+tristesse    neutre       241       211    452 0.1823
+   colère      joie       315       108    423 0.1548
+     peur      joie       273        69    342 0.1222
+
+Question du sujet, peur/surprise contre joie/tristesse :
+  peur / surprise : 202 confusions, part 0.1089
+  joie / tristesse : 518 confusions, part 0.1715
+
+Répartition des prédictions (rapport > 1 : classe trop souvent prédite) :
+   classe  images_vraies  images_predites  rapport
+   colère            958              622   0.6493
+   dégoût            111               35   0.3153
+     peur           1024              656   0.6406
+     joie           1774             2603   1.4673
+tristesse           1247             1217   0.9759
+ surprise            831              809   0.9735
+   neutre           1233             1236   1.0024
+Rapport le plus élevé : joie (1.47)
+
+=== Confusions - Test sans doublons ===
+Classes de la mieux à la moins bien reconnue (F1) :
+  joie 0.5438, surprise 0.4171, neutre 0.3465, tristesse 0.2913, peur 0.1920, colère 0.1668, dégoût 0.0000
+
+Classes de la mieux à la moins bien reconnue (rappel) :
+  joie 0.6599, surprise 0.4324, neutre 0.3423, tristesse 0.2868, peur 0.1570, colère 0.1368, dégoût 0.0000
+
+5 confusions les plus fréquentes :
+vraie_classe classe_predite  nombre  part_vraie_classe
+   tristesse           joie     324             0.2693
+      neutre           joie     309             0.2599
+      colère           joie     299             0.3352
+        peur           joie     245             0.2634
+   tristesse         neutre     233             0.1937
+
+Paires les plus confondues entre elles (part = total / images des deux classes) :
+ classe_a  classe_b  a_vers_b  b_vers_a  total   part
+     joie tristesse       183       324    507 0.1736
+     joie    neutre       158       309    467 0.1607
+tristesse    neutre       233       207    440 0.1839
+   colère      joie       299       107    406 0.1556
+     peur      joie       245        67    312 0.1179
+
+Question du sujet, peur/surprise contre joie/tristesse :
+  peur / surprise : 178 confusions, part 0.1164
+  joie / tristesse : 507 confusions, part 0.1736
+
+Répartition des prédictions (rapport > 1 : classe trop souvent prédite) :
+   classe  images_vraies  images_predites  rapport
+   colère            892              571   0.6401
+   dégoût             80               29   0.3625
+     peur            930              591   0.6355
+     joie           1717             2450   1.4269
+tristesse           1203             1166   0.9692
+ surprise            599              643   1.0735
+   neutre           1189             1160   0.9756
+Rapport le plus élevé : joie (1.43)
+
+=== Doublons entre test et entraînement ===
+Accuracy sur les 568 doublons : 0.5018 ; sur le test sans doublons : 0.3649 (écart 0.1369).
+Un écart positif mesure l'avantage dû à la mémorisation de ces images.
+Doublons de même label qu'au moins une copie : 552, accuracy 0.5072.
+Doublons de label différent de toutes leurs copies : 16, dont 2 prédits avec le label d'une copie (impossibles à retrouver par mémorisation).
+
+=== Validation et test ===
+        metrique  validation  test_complet  test_sans_doublons   ecart
+        accuracy      0.3689        0.3757              0.3649 -0.0069
+ macro_precision      0.3183        0.3240              0.2818 -0.0058
+    macro_recall      0.3063        0.3091              0.2879 -0.0028
+        macro_f1      0.3045        0.3066              0.2796 -0.0020
+       f1 colère      0.2097        0.1886              0.1668  0.0211
+       f1 dégoût      0.1231        0.0822              0.0000  0.0409
+         f1 peur      0.1982        0.2071              0.1920 -0.0089
+         f1 joie      0.5381        0.5396              0.5438 -0.0016
+    f1 tristesse      0.2930        0.2914              0.2913  0.0016
+     f1 surprise      0.4174        0.4951              0.4171 -0.0777
+       f1 neutre      0.3522        0.3418              0.3465  0.0104
+   recall colère      0.1729        0.1555              0.1368  0.0174
+   recall dégoût      0.0909        0.0541              0.0000  0.0369
+     recall peur      0.1634        0.1699              0.1570 -0.0065
+     recall joie      0.6519        0.6657              0.6599 -0.0139
+recall tristesse      0.2981        0.2879              0.2868  0.0102
+ recall surprise      0.4227        0.4886              0.4324 -0.0659
+   recall neutre      0.3441        0.3423              0.3423  0.0018
+ecart = validation - test complet. La validation a servi à choisir la configuration (modèle entraîné
+sur train seul) ; le modèle évalué ici est réentraîné sur train + val. Aucun réglage n'est refait.

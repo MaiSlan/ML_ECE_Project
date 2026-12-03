@@ -1,0 +1,46 @@
+{
+  "parametres": {
+    "pca_components": 600,
+    "whiten": false,
+    "C": 1.0,
+    "class_weight": null,
+    "solver": "lbfgs",
+    "max_iter": 1000,
+    "seed": 42
+  },
+  "version_cache": 2,
+  "limit_per_class": null,
+  "classes": {
+    "angry": 0,
+    "disgust": 1,
+    "fear": 2,
+    "happy": 3,
+    "sad": 4,
+    "surprise": 5,
+    "neutral": 6
+  },
+  "entree": "pixels float32 dans [0, 1], 2304 colonnes",
+  "nb_images": 28709,
+  "jeux_utilises": [
+    "train",
+    "val"
+  ],
+  "ajustement": {
+    "fit_seconds": 11.376306699996348,
+    "training_time": 11.376306699996348,
+    "n_iter": 487,
+    "converged": 1,
+    "pca_explained_variance": 0.9806004013298661
+  },
+  "taille_fichier_octets": 5564549,
+  "run_selection": "844cd98604024a6ca11a4defe3fdb2d6",
+  "run_final": "02c5d96af94a42b7a8a7b946c36efe28",
+  "versions": {
+    "python": "3.11.5",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.4.6",
+    "joblib": "1.6.0",
+    "mlflow": "3.18.0"
+  },
+  "date": "2026-12-02T16:17:52+01:00"
+}
