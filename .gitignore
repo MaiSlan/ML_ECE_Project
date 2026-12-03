@@ -21,11 +21,6 @@ __pycache__/
 # Secrets et configuration locale
 .env
 
-# Fichiers de l'assistant Claude Code (restent sur la machine de construction)
-CLAUDE.md
-CLAUDE.local.md
-.claude/
-
 # Editeurs, systeme et caches divers
 .vscode/
 .idea/

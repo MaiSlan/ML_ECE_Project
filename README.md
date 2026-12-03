@@ -3,6 +3,7 @@
 Projet de Machine Learning (M2). Un pipeline complet, du prétraitement PyTorch à l'orchestration Airflow, qui classe des visages 48x48 en 7 émotions avec **une PCA suivie d'une régression logistique multinomiale** (aucun autre modèle), les expériences étant suivies avec **MLflow**.
 
 Classe de Machine Learning ECE Paris. Data Engineer App.
+
 Équipe : Cyprien Berthelot, Mathis Verrier, Basile Herquelle.
 
 [![Ouvrir dans Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MaiSlan/ML_ECE_Project/blob/main/notebooks/FER2013_ML.ipynb)
