@@ -40,11 +40,7 @@ journal = logging.getLogger(__name__)
 
 
 def environnement() -> dict[str, str]:
-    """Variables des commandes : sorties et expérience MLflow isolées par défaut.
-
-    docker-compose.yml fixe déjà ces valeurs ; elles ne servent qu'à protéger
-    les vrais résultats si le DAG est lancé autrement.
-    """
+    """Variables des commandes ; isole les sorties même hors de docker-compose."""
     isolement = {
         "FER2013_RUN_DIR": str(RACINE / "airflow_run"),
         "FER2013_EXPERIMENT": EXPERIENCE_ISOLEE,
@@ -103,7 +99,7 @@ def option_limite() -> list[str]:
 
 
 def entrainer(sous_commande: str, *options: str) -> None:
-    """Lance une étape d'entraînement de fer2013.train (avec reprise ou non)."""
+    """Lance une étape de fer2013.train, avec reprise ou non."""
     if get_current_context()["params"]["reprendre"]:
         options = (*options, "--reprendre")
     executer("-m", "fer2013.train", sous_commande, *option_limite(), *options)
@@ -162,8 +158,6 @@ def entrainer(sous_commande: str, *options: str) -> None:
     },
 )
 def fer2013_pipeline():
-    """Enchaîne toutes les étapes du projet, une tâche à la fois."""
-
     @task(execution_timeout=timedelta(minutes=15))
     def verifier_donnees() -> None:
         """Vérifie l'isolement des sorties, puis les dossiers et effectifs FER2013.

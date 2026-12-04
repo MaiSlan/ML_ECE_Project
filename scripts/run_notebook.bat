@@ -1,19 +1,10 @@
 @echo off
-rem ---------------------------------------------------------------------------
 rem Ouvre ou execute le notebook du projet (notebooks\FER2013_ML.ipynb).
-rem
-rem     run_notebook.bat                     ouvre le notebook dans JupyterLab
-rem     run_notebook.bat --executer          le regenere (avec analyses.md) et
-rem                                          l'execute, sorties comprises
-rem     run_notebook.bat --smoke             essai reduit, ouvert dans JupyterLab
-rem     run_notebook.bat --smoke --executer  essai reduit, execute sans interface
-rem
-rem --executer remplace le notebook seulement si tout s'est execute sans erreur.
-rem --smoke travaille sur une copie, avec 50 images par classe, dans le dossier
-rem %TEMP%\fer2013_notebook_essai, vide a chaque lancement. Les vrais resultats
-rem et le vrai notebook ne sont pas touches.
+rem     run_notebook.bat                        ouvre le notebook dans JupyterLab
+rem     run_notebook.bat --executer             le regenere et l'execute
+rem     run_notebook.bat --smoke [--executer]   essai reduit, sur une copie isolee
+rem                                             dans %TEMP%\fer2013_notebook_essai
 rem Code de sortie : 0 = reussi, 2 = arguments invalides, autre = erreur.
-rem ---------------------------------------------------------------------------
 setlocal EnableExtensions DisableDelayedExpansion
 set "CODE=1"
 call "%~dp0_env.bat"
@@ -51,8 +42,7 @@ if errorlevel 1 goto fin
 goto ouvrir
 
 rem --- Notebook reel ---------------------------------------------------------
-rem Execution sur une copie du meme dossier : en cas d'erreur, l'ancien notebook
-rem et ses sorties sont conserves.
+rem Execution sur une copie : en cas d'erreur, l'ancien notebook est conserve.
 :executer_reel
 set "COPIE=notebooks\FER2013_ML.execution.ipynb"
 python scripts\build_notebook.py --sortie "%COPIE%"

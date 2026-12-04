@@ -1,15 +1,9 @@
 @echo off
-rem ---------------------------------------------------------------------------
 rem Installation du projet FER2013 (a lancer une premiere fois).
-rem
 rem     setup.bat                  Python choisi automatiquement
 rem     setup.bat 3.11             version imposee
 rem     setup.bat 3.11 --recreate  reconstruit .venv
-rem
-rem Code de sortie :
-rem     0  installation reussie (avec un avertissement si le dataset manque)
-rem     1  erreur (arguments, Python, .venv, pip, noyau Jupyter, bibliotheques)
-rem ---------------------------------------------------------------------------
+rem Code de sortie : 0 = reussi (meme si le dataset manque), 1 = erreur.
 setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
 set "CODE=1"
@@ -246,8 +240,7 @@ exit /b %CODE%
 
 rem --- Sous-programmes -------------------------------------------------------
 
-rem essayer "commande" : definit PY_CMD et PY_VER si la commande lance un
-rem Python 3.10 ou plus recent (et de la version demandee, s'il y en a une).
+rem essayer "commande" : definit PY_CMD et PY_VER si la version convient.
 :essayer
 set "VER_TROUVEE="
 for /f "delims=" %%r in ('%~1 -c "import sys; v=sys.version_info; print(v[0], v[1], sep=chr(46)) if v[1] in range(10, 100) else None" 2^>nul') do set "VER_TROUVEE=%%r"

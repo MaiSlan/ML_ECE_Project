@@ -1,26 +1,10 @@
 @echo off
-rem ---------------------------------------------------------------------------
 rem Airflow et MLflow dans Docker, pour executer le DAG fer2013_pipeline.
-rem
-rem     docker_airflow.bat check            Docker, memoire, disque, ports
-rem     docker_airflow.bat build            construit l'image (long la 1re fois)
-rem     docker_airflow.bat up               demarre Airflow et MLflow
-rem     docker_airflow.bat down             arrete tout (resultats conserves)
-rem     docker_airflow.bat status           conteneurs, memoire, lancements du DAG
-rem     docker_airflow.bat logs [service]   derniers messages (airflow ou mlflow)
-rem     docker_airflow.bat test             execute le DAG d'essai sans interface
-rem     docker_airflow.bat trigger [--limit-per-class N] [--evaluer-test]
-rem                                         lance le DAG (50 images par classe)
-rem     docker_airflow.bat reset            supprime conteneurs et volumes du projet
-rem
-rem Ports : 8080 (Airflow) et 5000 (MLflow). Pour en changer, creer docker\.env :
-rem     FER2013_PORT_AIRFLOW=8081
-rem     FER2013_PORT_MLFLOW=5001
-rem
-rem Les vrais resultats (models\, evaluation\, mlflow.db) ne sont jamais touches.
+rem Sans argument : affiche la liste des commandes.
+rem Ports 8080 et 5000, modifiables dans docker\.env (FER2013_PORT_AIRFLOW et
+rem FER2013_PORT_MLFLOW). Les vrais resultats ne sont jamais touches.
 rem Code de sortie : 0 = reussi, 1 = erreur, 2 = arguments invalides,
 rem 3 = Docker indisponible.
-rem ---------------------------------------------------------------------------
 setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
 set "CODE=1"
@@ -165,8 +149,7 @@ if not errorlevel 1 set "CODE=0"
 goto fin
 
 rem --- test ------------------------------------------------------------------
-rem Dans le conteneur airflow s'il tourne deja, sinon dans un conteneur
-rem temporaire : jamais deux Airflow en memoire en meme temps.
+rem Reutilise le conteneur s'il tourne : jamais deux Airflow en memoire.
 :test
 call :exiger_image
 if errorlevel 1 goto fin
@@ -257,8 +240,7 @@ if not errorlevel 1 exit /b 0
 echo [ERREUR] Image absente : lancez d'abord docker_airflow.bat build
 exit /b 1
 
-rem verifier_port service port variable : un port deja pris par notre propre
-rem conteneur est accepte.
+rem verifier_port service port variable : accepte un port pris par le projet.
 :verifier_port
 call :est_demarre %1
 if not errorlevel 1 (

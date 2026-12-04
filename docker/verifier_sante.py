@@ -1,7 +1,6 @@
-"""Contrôle de santé du conteneur airflow : code 0 si tout fonctionne.
+"""Contrôle de santé du conteneur airflow, composant par composant.
 
-L'interface peut répondre alors que le planificateur est arrêté : on vérifie
-donc l'état de chaque composant nécessaire à l'exécution du DAG.
+L'interface peut répondre alors que le planificateur est arrêté.
 """
 
 import json

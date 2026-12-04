@@ -1,13 +1,6 @@
 @echo off
-rem ---------------------------------------------------------------------------
-rem Ouvre l'interface web MLflow sur le suivi du projet (Ctrl+C pour arreter).
-rem
-rem     run_mlflow.bat               http://127.0.0.1:5000
+rem Ouvre l'interface MLflow : http://127.0.0.1:5000 (Ctrl+C pour arreter).
 rem     run_mlflow.bat --port 5001   autre port
-rem
-rem L'emplacement des runs et des artifacts est defini dans fer2013\suivi.py.
-rem Code de sortie : 0 si arret normal, different de 0 sinon (port occupe...).
-rem ---------------------------------------------------------------------------
 setlocal
 set "CODE=1"
 call "%~dp0_env.bat"

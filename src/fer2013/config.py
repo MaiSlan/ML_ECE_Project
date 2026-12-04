@@ -1,11 +1,8 @@
-"""Configuration commune du pipeline FER2013.
+"""Configuration commune du pipeline : emplacements, constantes et classes.
 
-Les emplacements se règlent par variables d'environnement, lues à l'import.
-Un chemin relatif est interprété par rapport à la racine du projet.
-
-FER2013_RUN_DIR déplace d'un coup toutes les sorties : processed, models,
-evaluation, mlartifacts et la base mlflow.db. Les variables propres à chaque
-dossier restent prioritaires. Sans elle, les emplacements habituels sont gardés.
+Les emplacements se règlent par variables d'environnement, lues à l'import et
+relatives à la racine. FER2013_RUN_DIR déplace toutes les sorties ; les variables
+propres à un dossier restent prioritaires.
 """
 
 import os
@@ -36,13 +33,12 @@ def dossier_sortie(base: Path, limit_per_class: int | None) -> Path:
 
 
 SEED = 42
-# Validation = 1 pli sur 10 de data/train, soit environ 10 % des images.
+# Validation = 1 pli sur 10 de data/train.
 NB_PLIS_VAL = 10
 TAILLE_IMAGE = 48
 NB_PIXELS = TAILLE_IMAGE * TAILLE_IMAGE  # 2304
 
-# Numérotation imposée par le sujet (slide 6). Elle diffère de l'ordre
-# alphabétique de torchvision, qui donnerait neutral=4, sad=5, surprise=6.
+# Numérotation imposée par le sujet, différente de l'ordre alphabétique de torchvision.
 CLASSE_VERS_LABEL = {
     "angry": 0,
     "disgust": 1,

@@ -1,9 +1,7 @@
 """Chargement et prétraitement de FER2013 avec PyTorch.
 
-Étapes : images -> niveaux de gris 48x48 -> tenseurs uint8 -> vecteurs de
-2304 pixels -> découpage train/val stratifié par groupes de doublons (des
-images identiques restent dans le même jeu) -> cache .npy sur disque.
-La normalisation dans [0, 1] est faite à la lecture du cache (``normaliser``).
+Images -> gris 48x48 -> vecteurs uint8 de 2304 pixels -> découpage train/val par
+groupes de doublons -> cache .npy, normalisé dans [0, 1] à la lecture.
 
 Usage : python -m fer2013.preprocessing [--limit-per-class N] [--force]
 """
@@ -45,14 +43,10 @@ METHODE_DECOUPAGE = "StratifiedGroupKFold, groupes = doublons exacts, pli 0"
 
 @dataclass
 class Donnees:
-    """Les trois jeux : X en float32 dans [0, 1], y en int64.
+    """Les trois jeux : X en float32 dans [0, 1], y en int64 ; test à None si non chargé.
 
-    ``test_en_double`` (booléen, une valeur par image de test) vaut True si
-    l'image existe aussi dans train ou val. Ce champ est informatif : il sert
-    à présenter les métriques finales avec et sans doublons, jamais à
-    l'apprentissage ni au choix du modèle.
-
-    Les trois champs du test valent None si le test n'a pas été chargé.
+    ``test_en_double`` (image présente aussi dans train ou val) sert à présenter les
+    métriques finales, jamais à l'apprentissage ni au choix du modèle.
     """
 
     X_train: np.ndarray
@@ -68,10 +62,7 @@ class Donnees:
 
 
 def _ouvrir_image(chemin: str) -> Image.Image:
-    """Ouvre une image sans la convertir en RGB (défaut de torchvision).
-
-    Le passage gris -> RGB -> gris serait inutile et coûteux.
-    """
+    """Ouvre une image sans la conversion en RGB faite par défaut par torchvision."""
     with open(chemin, "rb") as fichier:
         image = Image.open(fichier)
         image.load()
@@ -129,7 +120,7 @@ def indices_par_classe(labels: np.ndarray, limite: int, seed: int) -> np.ndarray
 
 
 def aplatir(images: torch.Tensor) -> torch.Tensor:
-    """Transforme un lot (N, 1, 48, 48) en vecteurs (N, 2304)."""
+    """(N, 1, 48, 48) -> (N, 2304)."""
     return images.flatten(start_dim=1)
 
 
@@ -166,7 +157,7 @@ def charger_dossier(
 
 
 def normaliser(X: np.ndarray) -> np.ndarray:
-    """Convertit des pixels uint8 [0, 255] en float32 [0, 1]."""
+    """Pixels uint8 [0, 255] -> float32 [0, 1]."""
     X = X.astype(np.float32)
     X /= 255.0  # sur place, pour ne pas doubler la mémoire
     return X
@@ -175,12 +166,10 @@ def normaliser(X: np.ndarray) -> np.ndarray:
 def separer_train_val(
     y: np.ndarray, groupes: np.ndarray, seed: int
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Renvoie les indices train et val d'un découpage stratifié par groupes.
+    """Indices train et val d'un découpage stratifié par groupes de doublons.
 
-    Un groupe (images identiques) n'est jamais partagé entre les deux jeux.
-    La validation est le premier pli : environ 1/NB_PLIS_VAL des images.
-    Une erreur est levée si une classe est absente de l'un des deux jeux, ce
-    qui ne peut arriver que sur un très petit échantillon.
+    Des images identiques restent du même côté : sinon la validation contiendrait des
+    images déjà apprises.
     """
     decoupage = StratifiedGroupKFold(
         n_splits=config.NB_PLIS_VAL, shuffle=True, random_state=seed
@@ -191,8 +180,7 @@ def separer_train_val(
             f"Pas assez d'images ({len(y)}) pour avoir toutes les classes en "
             "train et en validation : augmentez --limit-per-class."
         )
-    # Les indices des plis suivent l'ordre des dossiers, donc des classes :
-    # on les mélange pour que les lignes ne soient pas triées par label.
+    # Mélange : les indices des plis sont triés par classe.
     rng = np.random.default_rng(seed)
     return rng.permutation(idx_train), rng.permutation(idx_val)
 
@@ -248,11 +236,7 @@ def ecrire_cache(
     doublons: dict,
     limit_per_class: int | None,
 ) -> None:
-    """Écrit les .npy puis meta.json.
-
-    meta.json est supprimé au début et réécrit en dernier : un cache
-    interrompu en cours d'écriture n'est donc jamais considéré comme valide.
-    """
+    """Écrit meta.json en dernier : un cache interrompu n'est jamais considéré valide."""
     dossier.mkdir(parents=True, exist_ok=True)
     (dossier / "meta.json").unlink(missing_ok=True)
     for split, (X, y) in jeux.items():
@@ -285,11 +269,7 @@ def ecrire_cache(
 def preparer_donnees(limit_per_class: int | None = None, force: bool = False) -> Path:
     """Construit le cache si nécessaire et renvoie son dossier.
 
-    ``limit_per_class`` garde au plus N images par classe dans data/train
-    (avant le découpage train/val) et dans data/test. Le minimum est
-    NB_PLIS_VAL, pour pouvoir placer chaque classe dans chaque pli. Sur un
-    cache réduit, les doublons sont cherchés parmi les seules images tirées :
-    leurs nombres ne sont pas représentatifs du jeu complet.
+    Sur un cache réduit, les nombres de doublons ne sont pas représentatifs.
     """
     if limit_per_class is not None and limit_per_class < config.NB_PLIS_VAL:
         raise ValueError(
@@ -304,8 +284,7 @@ def preparer_donnees(limit_per_class: int | None = None, force: bool = False) ->
     X, y = charger_dossier(config.DATA_DIR / "train", limit_per_class)
     h = empreintes(X)
     idx_train, idx_val = separer_train_val(y, numeroter_groupes(h), config.SEED)
-    # Le jeu de test est seulement lu, converti et comparé aux autres jeux :
-    # rien n'est ajusté dessus et aucune image n'en est retirée.
+    # Test seulement lu et comparé : rien n'est ajusté dessus, aucune image n'est retirée.
     jeux = {
         "train": (X[idx_train], y[idx_train]),
         "val": (X[idx_val], y[idx_val]),
@@ -324,10 +303,10 @@ def preparer_donnees(limit_per_class: int | None = None, force: bool = False) ->
 def charger_donnees(
     limit_per_class: int | None = None, inclure_test: bool = True
 ) -> Donnees:
-    """Lit le cache : X normalisés dans [0, 1], y et ``test_en_double``.
+    """Lit le cache, avec les pixels normalisés dans [0, 1].
 
-    Avec ``inclure_test=False``, aucun fichier du jeu de test n'est ouvert :
-    c'est le mode obligatoire pour tout le code d'apprentissage et de sélection.
+    ``inclure_test=False`` n'ouvre aucun fichier de test : obligatoire pour tout le code
+    d'apprentissage et de sélection.
     """
     dossier = dossier_cache(limit_per_class)
     if not cache_valide(dossier, limit_per_class):
@@ -348,7 +327,6 @@ def charger_donnees(
 
 
 def afficher_doublons(doublons: dict) -> None:
-    """Affiche le bilan des doublons exacts (nombres seulement)."""
     train = doublons["data_train"]
     nb_test = doublons["test_dans_train_val"]["total"]
     print("\nDoublons exacts (images identiques au pixel près) :")
@@ -375,7 +353,6 @@ def afficher_resume(dossier: Path) -> None:
 
 
 def main() -> int:
-    """Point d'entrée : renvoie 0 si le cache est prêt, 1 en cas d'erreur."""
     parser = argparse.ArgumentParser(
         prog="python -m fer2013.preprocessing",
         description="Prépare FER2013 : images vers tableaux NumPy en cache.",

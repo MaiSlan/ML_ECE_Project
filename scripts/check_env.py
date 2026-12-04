@@ -1,14 +1,7 @@
-"""Vérifie l'environnement Python et la présence du dataset FER2013.
+"""Vérifie Python, les bibliothèques et la présence du dataset FER2013.
 
+Codes de sortie : 0 = correct, 1 = Python ou bibliothèque, 2 = dataset absent ou incomplet.
 Usage : python scripts/check_env.py
-Code de sortie :
-    0  tout est correct
-    1  problème de Python ou de bibliothèque
-    2  Python et bibliothèques corrects, mais dataset absent ou incomplet
-
-L'emplacement des données vient de la variable d'environnement
-FER2013_DATA_DIR (par défaut "data"). Un chemin relatif est interprété
-par rapport à la racine du projet.
 """
 
 import importlib
@@ -38,14 +31,11 @@ URL_DATASET = "https://www.kaggle.com/datasets/msambare/fer2013"
 
 
 def dossier_donnees() -> Path:
-    """Renvoie le dossier des données (FER2013_DATA_DIR ou "data")."""
-    # "or" : une variable définie mais vide équivaut à une variable absente.
-    # L'opérateur "/" conserve tel quel un chemin déjà absolu.
+    # Variable vide = absente ; "/" garde tel quel un chemin absolu.
     return RACINE / (os.environ.get("FER2013_DATA_DIR") or "data")
 
 
 def verifier_python() -> bool:
-    """Affiche la version de Python et contrôle qu'elle est supportée."""
     print(f"Python {platform.python_version()} ({platform.architecture()[0]})")
     print(f"  Exécutable : {sys.executable}")
     if sys.version_info[:2] < VERSION_MIN:
@@ -57,7 +47,6 @@ def verifier_python() -> bool:
 
 
 def verifier_modules() -> bool:
-    """Importe chaque bibliothèque et affiche sa version."""
     print("\nBibliothèques :")
     ok = True
     for nom in MODULES:
@@ -72,7 +61,6 @@ def verifier_modules() -> bool:
 
 
 def compter_images(dossier: Path) -> int:
-    """Compte les fichiers image placés directement dans un dossier."""
     return sum(1 for f in dossier.iterdir() if f.suffix.lower() in EXTENSIONS)
 
 
@@ -113,7 +101,6 @@ def verifier_donnees(donnees: Path) -> bool:
 
 
 def main() -> int:
-    """Lance tous les contrôles et renvoie le code de sortie."""
     # Évite un plantage si la sortie redirigée ne sait pas coder un caractère.
     sys.stdout.reconfigure(errors="replace")
     python_ok = verifier_python()

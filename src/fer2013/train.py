@@ -1,24 +1,8 @@
 """Entraînement : PCA + régression logistique multinomiale, suivi par MLflow.
 
-Sous-commandes :
-    grille         compare les nombres de composantes et les valeurs de C
-    desequilibre   refait les valeurs de C avec class_weight=balanced
-    extension      plus de composantes, PCA blanchie, pixels bruts sans PCA
-    selectionner   retient une configuration (macro-F1 de validation)
-    final          réentraîne la configuration retenue sur train + val
-    tout           les cinq étapes, dans cet ordre
-    figure         refait la figure de synthèse (déjà faite par selectionner)
-
-Règle de sélection : parmi les configurations dont le macro-F1 de validation
-est à 0,003 au plus du meilleur, on retient la plus simple, c'est-à-dire le
-moins de composantes (sans PCA = la plus complexe), puis le plus petit C, puis
-class_weight none avant balanced, puis sans blanchiment avant avec.
-
-Une configuration relancée compte une seule fois : seul son run terminé le plus
-récent est comparé, les autres restent dans MLflow.
-
-Le jeu de test n'est jamais chargé ici : l'apprentissage se fait sur train et
-la comparaison sur la validation.
+Étapes : grille, desequilibre, extension, selectionner, final (``tout`` les enchaîne).
+L'apprentissage se fait sur train et la comparaison sur la validation : le jeu de test
+n'est jamais chargé ici.
 
 Usage : python -m fer2013.train <sous-commande> [options]
 """
@@ -60,14 +44,14 @@ from fer2013.preprocessing import VERSION_CACHE, charger_donnees
 
 GRILLE_PCA = (50, 100, 150, 200)
 GRILLE_C = (0.01, 0.1, 1.0, 3.0, 10.0)
-# Extension de la grille. 0 composante = pixels bruts, sans PCA.
+# 0 composante = pixels bruts, sans PCA.
 EXTENSION_PCA, EXTENSION_PCA_C = (300, 400, 600), (0.1, 1.0, 10.0)
 EXTENSION_BLANCHIE, EXTENSION_BLANCHIE_C = (100, 200, 300), (0.01, 0.1, 1.0)
 EXTENSION_BRUTE_C = (0.01, 0.1, 1.0)
 NB_C_BALANCED = 3
 PHASES_COMPAREES = ("grille", "desequilibre", "extension")
 TOLERANCE = 0.003  # écart de macro-F1 jugé négligeable (règle de sélection)
-# Mesure préalable de la durée sans PCA : petit échantillon, peu d'itérations.
+# Mesure préalable de la durée sans PCA.
 MESURE_IMAGES, MESURE_ITERATIONS, MESURE_REPETITIONS = 4000, 20, 15
 DUREE_LONGUE = 600  # secondes
 BRUIT_VALIDATION = 0.01  # ordre de grandeur rappelé sur la figure de synthèse
@@ -95,7 +79,7 @@ class Configuration:
 
     @property
     def nom(self) -> str:
-        """Nom du run MLflow : pca100_C1_cwnone, pca100_whiten_C1_cwnone, nopca_..."""
+        """Nom du run MLflow, par exemple pca100_whiten_C1_cwnone ou nopca_C1_cwnone."""
         projection = f"pca{self.pca_components}" if self.pca_components else "nopca"
         if self.whiten:
             projection += "_whiten"
@@ -161,11 +145,7 @@ class Projection:
     ecarts_types: np.ndarray  # écart-type de chaque composante sur train
 
     def extraire(self, k: int, whiten: bool) -> tuple[np.ndarray, np.ndarray]:
-        """Train et val tels que les donnerait une PCA à k composantes.
-
-        Blanchir (``whiten=True`` de scikit-learn) revient à diviser chaque
-        composante par son écart-type : pas besoin d'ajuster une autre PCA.
-        """
+        """Équivaut à une PCA à k composantes ; blanchir = diviser par l'écart-type."""
         Z_train, Z_val = self.Z_train[:, :k], self.Z_val[:, :k]
         if whiten:
             return Z_train / self.ecarts_types[:k], Z_val / self.ecarts_types[:k]
@@ -174,10 +154,7 @@ class Projection:
 
 
 def projeter(X_train: np.ndarray, X_val: np.ndarray, k_max: int) -> Projection:
-    """Ajuste une seule PCA sur train et projette train et val.
-
-    Les k premières colonnes sont la projection d'une PCA à k composantes.
-    """
+    """Ajuste une PCA sur train ; ses k premières colonnes sont celles d'une PCA à k."""
     limite = min(X_train.shape)
     if k_max > limite:
         raise ValueError(
@@ -192,10 +169,7 @@ def projeter(X_train: np.ndarray, X_val: np.ndarray, k_max: int) -> Projection:
 
 
 class Entrees:
-    """Données train et val, avec une PCA ajustée une seule fois, si besoin.
-
-    ``prevoir`` doit être appelé avant ``matrices``.
-    """
+    """Données train et val et leur PCA unique ; appeler ``prevoir`` avant ``matrices``."""
 
     def __init__(self, limit: int | None) -> None:
         donnees = charger_donnees(limit, inclure_test=False)
@@ -205,7 +179,7 @@ class Entrees:
         self.garder_pixels = True
 
     def prevoir(self, configurations: Iterable[Configuration]) -> None:
-        """Fixe la taille de la PCA et l'utilité des pixels bruts ensuite."""
+        """Fixe la taille de la PCA et indique s'il faut garder les pixels bruts."""
         valeurs_k = [configuration.pca_components for configuration in configurations]
         self.k_max = max(valeurs_k)
         self.garder_pixels = 0 in valeurs_k
@@ -234,10 +208,8 @@ class Entrees:
 def estimer_duree_brute(X: np.ndarray, y: np.ndarray) -> float:
     """Estime la durée (s) d'un ajustement sans PCA de MAX_ITER itérations.
 
-    Chaque itération parcourt toutes les images : sa durée est mesurée sur un
-    échantillon, puis supposée proportionnelle au nombre d'images. La plus
-    courte de plusieurs mesures est gardée, les autres étant ralenties par le
-    reste du PC : l'estimation vaut donc pour un PC au repos.
+    Durée mesurée sur un échantillon, supposée proportionnelle au nombre d'images. On garde
+    la mesure la plus courte, les autres étant ralenties par le reste du PC.
     """
     pas = -(-len(X) // MESURE_IMAGES)  # une image sur ``pas`` : toutes les classes
     X_mesure, y_mesure = np.ascontiguousarray(X[::pas]), y[::pas]
@@ -285,7 +257,7 @@ def metriques_validation(y: np.ndarray, predit: np.ndarray) -> dict[str, float]:
 
 
 def metriques_train(y: np.ndarray, predit: np.ndarray) -> dict[str, float]:
-    """Accuracy et macro-F1 sur train, pour repérer le surapprentissage."""
+    """Scores sur train, pour repérer le surapprentissage."""
     return {
         "train_accuracy": float(accuracy_score(y, predit)),
         "train_macro_f1": float(
@@ -357,11 +329,7 @@ def deja_faites(id_experience: str) -> set[frozenset]:
 
 
 def runs_comparables(limit: int | None, phases: tuple[str, ...]) -> list[Run]:
-    """Runs terminés de ces phases sur les mêmes données, le plus récent d'abord.
-
-    Mêmes données = même version du cache et même --limit-per-class, donc même
-    validation.
-    """
+    """Runs terminés sur les mêmes données (cache et limite), le plus récent d'abord."""
     return [
         run
         for run in suivi.runs_termines(suivi.configurer(limit))
@@ -405,11 +373,7 @@ def executer_configurations(
     reprendre: bool,
     entrees: Entrees | None = None,
 ) -> None:
-    """Entraîne et enregistre une liste de configurations, un run chacune.
-
-    ``entrees``, déjà prévues par l'appelant, servent à partager une même PCA
-    entre plusieurs appels.
-    """
+    """Un run par configuration ; ``entrees`` partage une même PCA entre appels."""
     id_experience = suivi.configurer(limit)
     preparees = entrees is not None
     if entrees is None:
@@ -456,11 +420,7 @@ def executer_configurations(
 
 
 def trier_par_simplicite(resultats: pd.DataFrame) -> pd.DataFrame:
-    """Trie de la configuration la plus simple à la plus complexe.
-
-    Moins de composantes (sans PCA en dernier), puis plus petit C, puis
-    class_weight none avant balanced, puis sans blanchiment avant avec.
-    """
+    """De la plus simple à la plus complexe (ordre décrit dans ``selectionner``)."""
     cles = pd.DataFrame(
         {
             "composantes": resultats["pca_components"].replace(0, config.NB_PIXELS + 1),
@@ -479,8 +439,7 @@ def classer_runs(
 ) -> pd.DataFrame:
     """Une ligne par configuration, de la meilleure à la moins bonne.
 
-    Seul le run terminé le plus récent de chaque nom compte. À égalité de
-    macro-F1, la configuration la plus simple passe devant.
+    Seul le run le plus récent de chaque nom compte ; à égalité, la plus simple est devant.
     """
     runs = runs_comparables(limit, phases)
     uniques: dict[str, Run] = {}
@@ -517,7 +476,7 @@ def _ligne_resultat(run: Run) -> dict[str, object]:
 
 
 def afficher_tableau(resultats: pd.DataFrame) -> None:
-    """Affiche les résultats ; la première colonne est le rang du classement."""
+    """Affiche les résultats ; la première colonne est le rang."""
     colonnes = {
         "pca_components": "PCA",
         "whiten": "blanchie",
@@ -567,7 +526,6 @@ def publier_resultats(limit: int | None) -> None:
 
 
 def ecrire_json(chemin: Path, contenu: dict) -> None:
-    """Écrit un JSON lisible en UTF-8, en créant le dossier si besoin."""
     chemin.parent.mkdir(parents=True, exist_ok=True)
     chemin.write_text(
         json.dumps(contenu, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -580,12 +538,11 @@ def maintenant() -> str:
 
 
 def chemin_meilleure_config(limit: int | None) -> Path:
-    """Emplacement de meilleure_config.json."""
     return config.dossier_sortie(config.MODELS_DIR, limit) / "meilleure_config.json"
 
 
 def chemin_modele_final(limit: int | None) -> Path:
-    """Emplacement du modèle final ; sa description est à côté, en .json."""
+    """Modèle final ; sa description est à côté, en .json."""
     return config.dossier_sortie(config.MODELS_DIR, limit) / "modele_final.joblib"
 
 
@@ -618,10 +575,7 @@ def lire_meilleure_config(limit: int | None) -> tuple[Configuration, dict]:
 
 
 def tableau_synthese(resultats: pd.DataFrame) -> pd.DataFrame:
-    """Meilleure ligne (macro-F1 de validation) par famille et nombre de composantes.
-
-    Les modèles sans PCA forment une famille à part, pondérés ou non.
-    """
+    """Meilleure ligne par famille et par k ; sans PCA = une famille à part."""
     # Une seule ligne par configuration : la plus récente.
     uniques = resultats.sort_values("debut", ascending=False).drop_duplicates("run_name")
     simple, blanchie, ponderee = FAMILLES
@@ -646,12 +600,7 @@ def tableau_synthese(resultats: pd.DataFrame) -> pd.DataFrame:
 
 
 def figure_synthese(synthese: pd.DataFrame, retenue: pd.Series | None) -> Figure:
-    """Macro-F1 selon le nombre de composantes, et surapprentissage.
-
-    À gauche, une courbe par famille (meilleur C pour chaque k) et le modèle
-    sans PCA en référence ; à droite, train et validation pour la PCA simple.
-    ``retenue`` est la ligne de resultats_grille.csv à mettre en évidence.
-    """
+    """Macro-F1 selon k pour chaque famille, et écart train / validation."""
     figure = Figure(figsize=(13, 5.4), layout="constrained")
     axe, axe_ecart = figure.subplots(1, 2, width_ratios=(1.7, 1))
     for famille, (couleur, marqueur) in FAMILLES.items():
@@ -751,11 +700,7 @@ def lancer_grille(
 
 
 def composantes_grille(limit: int | None) -> int:
-    """Nombre de composantes du meilleur run de la grille.
-
-    Sert quand meilleure_config.json n'existe pas encore ou date d'une autre
-    grille : sous-commande tout et DAG Airflow.
-    """
+    """k du meilleur run de la grille, si meilleure_config.json manque ou est ancien."""
     grille = classer_runs(limit, ("grille",), avertir=False)
     return int(grille.iloc[0]["pca_components"])
 
@@ -767,10 +712,7 @@ def lancer_desequilibre(
     limit: int | None,
     reprendre: bool,
 ) -> None:
-    """Refait les valeurs de C avec des classes pondérées (balanced).
-
-    Sans ``k``, reprend la projection de meilleure_config.json.
-    """
+    """Refait les C en balanced ; sans ``k``, projection de meilleure_config.json."""
     modele = Configuration(k, 1.0) if k else lire_meilleure_config(limit)[0]
     configurations = [replace(modele, C=c, class_weight="balanced") for c in valeurs_c]
     executer_configurations(configurations, "desequilibre", lot, limit, reprendre)
@@ -792,7 +734,7 @@ def configurations_extension(
     trop_grands = sorted(
         {c.pca_components for c in configurations if c.pca_components > k_limite}
     )
-    if trop_grands:  # essais réduits seulement
+    if trop_grands:  # essais réduits
         print(
             f"[ATTENTION] PCA à {', '.join(map(str, trop_grands))} composantes "
             f"ignorée : maximum {k_limite} avec ces données."
@@ -824,11 +766,7 @@ def variantes_balanced(
 def lancer_extension(
     lot: str, limit: int | None, reprendre: bool, sans_baseline_brute: bool
 ) -> None:
-    """Prolonge la grille : plus de composantes, PCA blanchie, pixels bruts.
-
-    La meilleure de ces configurations est ensuite refaite avec des classes
-    pondérées. Une seule PCA est ajustée pour toute l'extension.
-    """
+    """Plus de composantes, PCA blanchie, pixels bruts, puis la meilleure en balanced."""
     entrees = Entrees(limit)
     k_limite = min(entrees.X_train.shape)
     configurations = configurations_extension(k_limite, sans_baseline_brute)
@@ -848,11 +786,7 @@ def candidats_tolerance(resultats: pd.DataFrame) -> pd.DataFrame:
 
 
 def bords_grille(resultats: pd.DataFrame, retenue: pd.Series) -> list[str]:
-    """Hyperparamètres de la configuration retenue situés au bord des essais.
-
-    Le nombre de composantes est comparé aux essais de même blanchiment, et C
-    aux essais de même projection et de même pondération.
-    """
+    """Hyperparamètres de la configuration retenue situés au bord des essais."""
     k = retenue["pca_components"]
     meme_blanchiment = resultats["whiten"] == retenue["whiten"]
     avec_pca = resultats["pca_components"] > 0
@@ -880,10 +814,7 @@ def afficher_classes(retenue: pd.Series) -> None:
 
 
 def conserver_run_final(nom: str, limit: int | None) -> str | None:
-    """Run final déjà noté dans meilleure_config.json, s'il est toujours valable.
-
-    Il ne l'est que si la configuration retenue, de nom ``nom``, n'a pas changé.
-    """
+    """Run final déjà noté, valable si la configuration retenue n'a pas changé."""
     try:
         ancien = lire_meilleure_config(limit)[1]["mlflow"]
     except (FileNotFoundError, ValueError):  # première sélection, ou autre cache
@@ -902,11 +833,9 @@ def conserver_run_final(nom: str, limit: int | None) -> str | None:
 def selectionner(limit: int | None) -> None:
     """Retient une configuration et écrit meilleure_config.json.
 
-    Parmi celles dont le macro-F1 de validation est à TOLERANCE au plus du
-    meilleur, retient la plus simple : moins de composantes (sans PCA = la plus
-    complexe), puis plus petit C, puis class_weight none avant balanced, puis
-    sans blanchiment avant avec. Un seul run compte par configuration, le plus
-    récent.
+    Parmi celles à TOLERANCE au plus du meilleur macro-F1 de validation, la plus simple :
+    moins de composantes (sans PCA = la plus complexe), puis plus petit C, puis
+    class_weight none avant balanced, puis sans blanchiment avant avec.
     """
     resultats = classer_runs(limit)
     candidats = candidats_tolerance(resultats)
@@ -979,11 +908,7 @@ def final_deja_fait(chemin: Path, run_selection: str, dernier: Run | None) -> bo
 
 
 def lancer_final(lot: str, limit: int | None, reprendre: bool) -> None:
-    """Entraîne le modèle final et note son run dans meilleure_config.json.
-
-    Seul le run final terminé le plus récent de la configuration compte. Avec
-    ``reprendre``, un modèle final déjà à jour est conservé.
-    """
+    """Entraîne le modèle final (sauf s'il est à jour, en reprise) et note son run."""
     configuration, selection = lire_meilleure_config(limit)
     nom = f"final_{configuration.nom}"
     anciens = [r for r in runs_comparables(limit, ("final",)) if r.info.run_name == nom]
@@ -1007,11 +932,9 @@ def entrainer_final(
     lot: str,
     limit: int | None,
 ) -> str:
-    """Réentraîne la configuration retenue sur train + val et la sauvegarde.
+    """Réentraîne la configuration retenue sur train + val et renvoie l'id du run.
 
-    L'ajout de la validation est voulu : les choix sont terminés, et
-    ``test_en_double`` a été défini par rapport à train + val.
-    Aucune métrique de test n'est calculée ici. Renvoie l'identifiant du run.
+    Ajouter la validation est voulu : les choix sont terminés. Le test n'est pas chargé.
     """
     suivi.configurer(limit)
     donnees = charger_donnees(limit, inclure_test=False)
@@ -1098,7 +1021,6 @@ def _reel_positif(texte: str) -> float:
 
 
 def creer_parseur() -> argparse.ArgumentParser:
-    """Décrit les sous-commandes et leurs options."""
     limite = argparse.ArgumentParser(add_help=False)
     limite.add_argument(
         "--limit-per-class",
@@ -1157,7 +1079,6 @@ def creer_parseur() -> argparse.ArgumentParser:
 
 
 def executer(args: argparse.Namespace) -> None:
-    """Lance la sous-commande demandée."""
     limit = args.limit_per_class
     if args.commande in ("selectionner", "figure"):  # n'entraînent rien
         (selectionner if args.commande == "selectionner" else publier_synthese)(limit)
@@ -1181,7 +1102,7 @@ def executer(args: argparse.Namespace) -> None:
 
 
 def main() -> int:
-    """Point d'entrée : 0 = réussi, 1 = erreur, 130 = interrompu (Ctrl+C)."""
+    """Codes de sortie : 0 = réussi, 1 = erreur, 130 = interrompu (Ctrl+C)."""
     args = creer_parseur().parse_args()
     debut = time.perf_counter()
     try:

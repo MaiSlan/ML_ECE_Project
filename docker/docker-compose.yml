@@ -1,15 +1,6 @@
-# Airflow + MLflow pour le projet FER2013, en développement local uniquement.
-#
-# A lancer avec docker_airflow.bat (racine du projet). Deux conteneurs :
-#   airflow : Airflow "standalone" (interface, planificateur et exécution des
-#             tâches), métadonnées SQLite ; ni Postgres ni Celery
-#   mlflow  : serveur de suivi ; les artifacts passent par lui en HTTP
-#
-# Les données et le code du projet sont montés en lecture seule. Toutes les
-# sorties vont dans les volumes "fer2013_airflow_*" : les vrais dossiers models\,
-# evaluation\, mlartifacts\ et mlflow.db ne sont pas montés.
-#
-# Variables facultatives : FER2013_PORT_AIRFLOW (8080), FER2013_PORT_MLFLOW (5000).
+# Airflow (standalone, SQLite) et MLflow, en développement local uniquement.
+# A lancer avec docker_airflow.bat. Données et code sont en lecture seule ; les
+# sorties vont dans des volumes, jamais dans les vrais dossiers de résultats.
 
 name: fer2013_airflow
 
@@ -18,8 +9,7 @@ services:
     image: fer2013-airflow:3.4.0
     pull_policy: never # image construite par le service airflow
     entrypoint: ["/usr/bin/dumb-init", "--"]
-    # --allowed-hosts : sinon la protection de MLflow refuse le nom "mlflow"
-    # utilisé par le conteneur airflow. Les adresses locales restent acceptées.
+    # --allowed-hosts : sinon MLflow refuse le nom "mlflow" utilisé par airflow.
     command:
       - mlflow
       - server
@@ -71,8 +61,7 @@ services:
       AIRFLOW__LOGGING__BASE_LOG_FOLDER: /opt/airflow/etat/logs
       AIRFLOW__API__WORKERS: "1"
       AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
-      # Identifiants fixes de développement (admin / admin), créés au démarrage.
-      # Les ports ne sont ouverts que sur 127.0.0.1 : ne pas exposer tel quel.
+      # admin / admin, pour le développement local : ne pas exposer tel quel.
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/etat/mots_de_passe.json
       # --- Pipeline ---

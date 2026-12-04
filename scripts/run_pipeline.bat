@@ -1,18 +1,11 @@
 @echo off
-rem ---------------------------------------------------------------------------
-rem Enchaine toutes les etapes : preparation, entrainement, evaluation.
-rem Equivalent local du DAG Airflow. S'arrete a la premiere erreur.
-rem
-rem     run_pipeline.bat                        pipeline complet
+rem Enchaine preparation, entrainement et evaluation, comme le DAG Airflow.
 rem     run_pipeline.bat --reprendre            garde les entrainements termines
 rem     run_pipeline.bat --sans-baseline-brute  sans les modeles sans PCA
 rem     run_pipeline.bat --limit-per-class 50   essai rapide (dossiers smoke)
-rem
-rem Attention : un nouveau modele final est evalue sur le jeu de test. Pour
-rem evaluer un modele deja entraine, utilisez run_evaluate.bat.
-rem Code de sortie : celui de l'etape en echec, 0 si tout a reussi,
-rem 2 = arguments invalides, 3 = modele final deja evalue.
-rem ---------------------------------------------------------------------------
+rem Attention : un nouveau modele final est evalue sur le jeu de test.
+rem Code de sortie : 0 = reussi, 2 = arguments invalides, 3 = modele deja evalue,
+rem sinon celui de l'etape en echec.
 setlocal EnableExtensions DisableDelayedExpansion
 set "CODE=1"
 call "%~dp0_env.bat"

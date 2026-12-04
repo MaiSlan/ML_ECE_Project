@@ -1,7 +1,4 @@
-"""Analyse de la PCA : variance expliquée, composantes et reconstructions.
-
-La PCA est ajustée sur le jeu d'entraînement seul, avec toutes les composantes.
-Le jeu de test n'est jamais chargé.
+"""Analyse de la PCA, ajustée sur train seul : variance, composantes, reconstructions.
 
 Usage : python -m fer2013.pca_analyse [--limit-per-class N]
 """
@@ -26,11 +23,9 @@ BLEU, GRIS = "#2a78d6", "#777777"
 
 
 def creer_pca(n_components: int | None) -> PCA:
-    """PCA déterministe, commune à l'analyse et à l'entraînement.
+    """PCA exacte : les k premières composantes ne dépendent pas du nombre demandé.
 
-    ``covariance_eigh`` calcule une décomposition exacte : les k premières
-    composantes ne dépendent pas du nombre demandé. Le choix automatique de
-    scikit-learn pourrait prendre un solveur aléatoire, donc approché.
+    Le solveur choisi par défaut par scikit-learn pourrait être aléatoire, donc approché.
     """
     return PCA(
         n_components=n_components,
@@ -87,7 +82,7 @@ def figure_variance(cumul: np.ndarray, reperes: list[int]) -> Figure:
         axe.annotate(
             f"{k} : {100 * cumul[k - 1]:.1f} %",
             (k, 100 * cumul[k - 1]),
-            xytext=(5, -16),  # sous la courbe
+            xytext=(5, -16),
             textcoords="offset points",
         )
     figure.axes[0].set_title("Toutes les composantes")
@@ -140,7 +135,6 @@ def figure_reconstruction(
 
 
 def afficher_resume(cumul: np.ndarray, reperes: list[int]) -> None:
-    """Affiche les chiffres utiles au choix du nombre de composantes."""
     print("\nVariance cumulée :")
     for k in reperes:
         print(f"  {k:>4} composantes : {100 * cumul[k - 1]:.2f} %")
@@ -180,7 +174,6 @@ def analyser(limit_per_class: int | None = None) -> Path:
 
 
 def main() -> int:
-    """Point d'entrée : renvoie 0 si l'analyse a réussi, 1 en cas d'erreur."""
     parser = argparse.ArgumentParser(
         prog="python -m fer2013.pca_analyse",
         description="Analyse la PCA ajustée sur le jeu d'entraînement.",

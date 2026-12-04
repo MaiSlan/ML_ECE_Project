@@ -1,26 +1,16 @@
 @echo off
-rem ---------------------------------------------------------------------------
-rem Entraine et compare les modeles PCA + regression logistique (suivi MLflow).
-rem
-rem     run_train.bat                      tout : grille, desequilibre, extension,
-rem                                        selectionner, final
-rem     run_train.bat tout --reprendre     reprend un entrainement interrompu
-rem     run_train.bat tout --sans-baseline-brute    sans les modeles sans PCA
-rem     run_train.bat extension --reprendre          l'extension seule
-rem     run_train.bat grille --pca 100 --c 0.1 1
+rem Entraine et compare les modeles (sans sous-commande : tout).
+rem     run_train.bat tout --reprendre             reprend apres une interruption
 rem     run_train.bat tout --limit-per-class 50    essai rapide
-rem     run_train.bat figure               refait la figure de synthese
-rem     run_train.bat --help               aide
-rem
-rem Sans sous-commande, "tout" est utilise (options acceptees).
+rem     run_train.bat grille --pca 100 --c 0.1 1   une seule etape
+rem     run_train.bat --help                       toutes les options
 rem Code de sortie : 0 = reussi, 130 = interrompu par Ctrl+C, autre = erreur.
-rem ---------------------------------------------------------------------------
 setlocal
 set "CODE=1"
 call "%~dp0_env.bat"
 if errorlevel 1 goto fin
 
-rem Premier argument absent ou commencant par "--" : sous-commande par defaut.
+rem Sans sous-commande : "tout".
 set "PREMIER=%~1"
 set "COMMANDE="
 if not defined PREMIER set "COMMANDE=tout"

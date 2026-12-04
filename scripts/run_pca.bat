@@ -1,13 +1,6 @@
 @echo off
-rem ---------------------------------------------------------------------------
-rem Analyse la PCA : variance expliquee, composantes, reconstructions.
-rem Resultats dans evaluation\pca\.
-rem
-rem     run_pca.bat                        jeu complet
+rem Analyse la PCA (resultats dans evaluation\pca\).
 rem     run_pca.bat --limit-per-class 50   essai rapide (evaluation\smoke\pca\)
-rem
-rem Code de sortie : 0 si l'analyse a reussi, different de 0 sinon.
-rem ---------------------------------------------------------------------------
 setlocal
 set "CODE=1"
 call "%~dp0_env.bat"

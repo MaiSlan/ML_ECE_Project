@@ -1,13 +1,7 @@
-"""Évaluation finale du modèle sur le jeu de test.
+"""Évaluation finale du modèle, seul module autorisé à charger le jeu de test.
 
-C'est le seul module autorisé à charger le jeu de test. Rien n'y est ajusté :
-le modèle final (PCA comprise) est relu tel quel et sert seulement à prédire.
-
-Un modèle final est évalué une seule fois. Le jeu de test ne doit pas guider
-les réglages : une nouvelle évaluation du même modèle exige ``--reevaluer``.
-
-Trois jeux sont présentés : le test complet, le test sans doublons (images
-absentes de train et de val) et les doublons seuls.
+Rien n'est ajusté ici et un modèle final est évalué une seule fois : le test ne doit
+pas guider les réglages. Une nouvelle évaluation exige ``--reevaluer``.
 
 Usage : python -m fer2013.evaluate [--limit-per-class N] [--reevaluer]
 """
@@ -45,7 +39,7 @@ from fer2013.train import (
 )
 
 CLASSES = list(config.CLASSE_VERS_LABEL)  # noms des dossiers, dans l'ordre des labels
-# Jeux présentés : préfixe des métriques MLflow et titre.
+# Préfixes des métriques MLflow.
 PREFIXES = {"complet": "test", "sans_doublons": "testclean", "doublons": "testflagged"}
 TITRES = {
     "complet": "Test complet",
@@ -127,10 +121,7 @@ def charger_modele(limit: int | None) -> tuple[Pipeline, dict]:
 def verifier_premiere_evaluation(
     id_experience: str, run_final: str, reevaluer: bool
 ) -> bool:
-    """Refuse d'évaluer deux fois le même modèle final, sauf ``reevaluer``.
-
-    Renvoie True s'il s'agit d'une réévaluation.
-    """
+    """Refuse une deuxième évaluation sans ``reevaluer`` ; True si c'en est une."""
     existantes = [
         run.info.run_id
         for run in suivi.runs_termines(id_experience)
@@ -195,7 +186,6 @@ def trouver_labels_copies(donnees: Donnees) -> np.ndarray:
 
 
 def predire(modele: Pipeline, donnees: Donnees) -> Predictions:
-    """Prédit le jeu de test ; le modèle n'est pas modifié."""
     predit = modele.predict(donnees.X_test)
     probabilites = modele.predict_proba(donnees.X_test)
     return Predictions(
@@ -214,9 +204,8 @@ def predire(modele: Pipeline, donnees: Donnees) -> Predictions:
 def scores_matrices(matrices: np.ndarray) -> dict[str, np.ndarray]:
     """Métriques d'une ou plusieurs matrices de confusion (..., 7, 7).
 
-    Une classe sans image dans le jeu n'a pas de score (NaN) et ne compte pas
-    dans les moyennes. Une classe présente mais jamais prédite a une précision
-    de 0, comme ``zero_division=0`` dans scikit-learn.
+    Une classe sans image vaut NaN et ne compte pas dans les moyennes ; une classe jamais
+    prédite a une précision de 0, comme ``zero_division=0`` dans scikit-learn.
     """
     M = np.asarray(matrices, dtype=np.float64)
     corrects = np.diagonal(M, axis1=-2, axis2=-1)
@@ -245,9 +234,8 @@ def scores_matrices(matrices: np.ndarray) -> dict[str, np.ndarray]:
 def intervalles_bootstrap(matrice: np.ndarray) -> dict[str, tuple[float, float]]:
     """Intervalles à 95 % de l'accuracy et du macro-F1 (bootstrap, percentiles).
 
-    Tirer n images avec remise puis compter les couples (vraie classe, classe
-    prédite) revient à tirer la matrice de confusion selon une loi multinomiale.
-    C'est le même bootstrap, sans recalculer les prédictions de chaque tirage.
+    Tirer des images avec remise revient à tirer la matrice de confusion selon une loi
+    multinomiale, sans recalculer les prédictions.
     """
     n = int(matrice.sum())
     if n == 0:
@@ -333,11 +321,7 @@ def lister_confusions(matrice: np.ndarray) -> pd.DataFrame:
 
 
 def lister_paires(matrice: np.ndarray) -> pd.DataFrame:
-    """Paires de classes confondues entre elles, dans les deux sens additionnés.
-
-    ``part`` rapporte ce total aux images des deux classes : elle permet de
-    comparer des paires d'effectifs différents.
-    """
+    """Paires confondues dans les deux sens ; part = total / images des deux classes."""
     support = matrice.sum(axis=1)
     lignes = []
     for i in LABELS:
@@ -448,7 +432,6 @@ def _legende(predictions: Predictions, i: int) -> str:
 
 
 def _legende_copie(predictions: Predictions, i: int) -> str:
-    """Légende habituelle, plus le label des copies."""
     return f"{_legende(predictions, i)}\ncopies : {_noms_copies(predictions, i)}"
 
 
@@ -513,7 +496,6 @@ def exemples_confusions(
 def creer_figures(
     predictions: Predictions, matrices: dict[str, np.ndarray], confusions: pd.DataFrame
 ) -> dict[str, Figure]:
-    """Toutes les figures de l'évaluation, par nom de fichier."""
     figures = {
         f"matrice_confusion_{jeu}.png": figure_matrices(
             matrices[jeu], f"{TITRES[jeu]} ({matrices[jeu].sum()} images)"
@@ -559,14 +541,12 @@ def _nombre(valeur: float) -> str:
 
 
 def _texte_tableau(tableau: pd.DataFrame) -> str:
-    """Tableau aligné, sans index."""
     if tableau.empty:
         return "(aucune)"
     return tableau.to_string(index=False, float_format=_nombre, na_rep="-")
 
 
 def section_globale(scores: dict[str, dict], intervalles: dict[str, dict]) -> str:
-    """Métriques globales des trois jeux, puis intervalles de confiance."""
     lignes = [f"{'':<18}" + "".join(f"{TITRES[jeu]:>20}" for jeu in PREFIXES)]
     effectifs = "".join(f"{int(scores[jeu]['support'].sum()):>20}" for jeu in PREFIXES)
     lignes.append(f"{'images':<18}{effectifs}")
@@ -671,7 +651,6 @@ def rediger_rapport(
     doublons: dict,
     validation: dict[str, float] | None,
 ) -> str:
-    """Rapport complet en texte."""
     comparaison = comparer_classes(scores).drop(columns="classe")
     sections = [
         ("Métriques globales", section_globale(scores, intervalles)),
@@ -733,7 +712,6 @@ def ecrire_tableaux(
     matrices: dict[str, np.ndarray],
     scores: dict[str, dict],
 ) -> None:
-    """Écrit les CSV : classes, confusions, paires, répartition, doublons."""
     tableaux = {
         "metriques_par_classe": tableau_classes(scores),
         "comparaison_classes": comparer_classes(scores),
@@ -760,11 +738,7 @@ def produire_sorties(
     contexte: dict,
     dossier: Path,
 ) -> tuple[dict, dict[str, float]]:
-    """Calcule et écrit tous les résultats dans ``dossier``.
-
-    ``contexte`` décrit le modèle et les runs ; il est recopié dans le JSON.
-    Renvoie le contenu de metriques_test.json et les métriques pour MLflow.
-    """
+    """Écrit les résultats ; renvoie metriques_test.json et les métriques MLflow."""
     dossier.mkdir(parents=True, exist_ok=True)
     matrices = calculer_matrices(predictions)
     scores = {jeu: scores_matrices(matrice) for jeu, matrice in matrices.items()}
@@ -804,10 +778,9 @@ def produire_sorties(
 
 
 def evaluer(limit_per_class: int | None = None, reevaluer: bool = False) -> dict:
-    """Évalue le modèle final sur le jeu de test et enregistre tout dans MLflow.
+    """Évalue le modèle final sur le test, une seule fois, et enregistre tout dans MLflow.
 
-    Lève EvaluationDejaFaite si ce modèle final a déjà été évalué, sauf avec
-    ``reevaluer``. Renvoie le contenu de metriques_test.json.
+    Lève EvaluationDejaFaite si ce modèle est déjà évalué, sauf avec ``reevaluer``.
     """
     limit = limit_per_class
     modele, description = charger_modele(limit)
@@ -867,7 +840,7 @@ def evaluer(limit_per_class: int | None = None, reevaluer: bool = False) -> dict
 
 
 def main() -> int:
-    """Point d'entrée : 0 = réussi, 1 = erreur, 3 = déjà évalué, 130 = Ctrl+C."""
+    """Codes de sortie : 0 = réussi, 1 = erreur, 3 = déjà évalué, 130 = Ctrl+C."""
     parser = argparse.ArgumentParser(
         prog="python -m fer2013.evaluate",
         description="Évalue le modèle final sur le jeu de test (une seule fois).",

@@ -1,13 +1,7 @@
 @echo off
-rem ---------------------------------------------------------------------------
 rem Prepare les donnees : images de data\ vers tableaux dans data\processed\.
-rem
-rem     run_preprocess.bat                        jeu complet (cache reutilise)
 rem     run_preprocess.bat --force                reconstruit le cache
 rem     run_preprocess.bat --limit-per-class 50   essai rapide, cache separe
-rem
-rem Code de sortie : 0 si les donnees sont pretes, different de 0 sinon.
-rem ---------------------------------------------------------------------------
 setlocal
 set "CODE=1"
 call "%~dp0_env.bat"

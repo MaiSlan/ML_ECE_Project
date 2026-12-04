@@ -1,18 +1,8 @@
-"""Génère notebooks/FER2013_ML.ipynb à partir de ce script et de analyses.md.
+"""Génère notebooks/FER2013_ML.ipynb (sans sorties) à partir de ce script et de analyses.md.
 
-- Le code, les titres et les introductions des sections sont écrits ici.
-- Les textes d'interprétation viennent de notebooks/analyses.md : un bloc par
-  titre ``## ANALYSE_n`` (n = 1 à 11), avec des sous-blocs facultatifs
-  ``## ANALYSE_nb``, ``## ANALYSE_nc``... Un bloc principal absent, vide ou
-  resté à "A rediger" est remplacé par un texte visible.
-- analyses.md est créé s'il n'existe pas, et jamais modifié ensuite.
-
-Place des blocs dans une section : ``ANALYSE_n`` suit le premier groupe de
-cellules, ``ANALYSE_nb`` le deuxième, etc. Les blocs en trop vont à la fin de
-la section. Le détail est rappelé en tête de analyses.md.
-
-Le notebook généré n'a pas de sorties : scripts\\run_notebook.bat --executer le
-régénère puis l'exécute. Deux générations donnent exactement le même fichier.
+analyses.md est créé s'il manque, jamais modifié ensuite. ``ANALYSE_n`` suit le premier
+groupe de cellules de la section n, ``ANALYSE_nb`` le deuxième, etc. ; les blocs en trop
+vont à la fin de la section.
 
 Usage : python scripts/build_notebook.py [--sortie FICHIER] [--analyses FICHIER]
 """
@@ -31,17 +21,13 @@ NOTEBOOK = RACINE / "notebooks" / "FER2013_ML.ipynb"
 ANALYSES = RACINE / "notebooks" / "analyses.md"
 A_REDIGER = "A rediger"
 TITRE_BLOC = re.compile(r"^##[ \t]+ANALYSE_(\d+)([a-z]?)[ \t]*$", re.MULTILINE)
-# Titre qui ressemble à un bloc : mal écrit, il serait avalé par le précédent.
+# Un titre mal écrit serait avalé par le bloc précédent.
 TITRE_SUSPECT = re.compile(r"^#+[ \t]*ANALYSE.*$", re.MULTILINE | re.IGNORECASE)
 
 
 @dataclass(frozen=True)
 class Section:
-    """Une section : introduction, puis groupes de cellules de code.
-
-    Chaque groupe est un couple (description, cellules). La description indique
-    dans analyses.md à quoi correspond le bloc placé après le groupe.
-    """
+    """Introduction, puis groupes (description pour analyses.md, cellules de code)."""
 
     numero: int
     titre: str
@@ -52,14 +38,16 @@ class Section:
 # --- Section 0 : configuration -----------------------------------------------
 
 INTRO_CONFIGURATION = """
-Cette partie prépare l'environnement, en local comme sur Google Colab, puis importe le code du projet (`src/fer2013`). Le notebook ne contient pas de logique métier : il appelle ces fonctions et affiche leurs résultats.
+Prépare l'environnement (local ou Google Colab) et importe le code du projet (`src/fer2013`).
 
-- `MODE_RAPIDE = True` : essai sur 50 images par classe, dans un dossier temporaire séparé. Les chiffres obtenus ne sont pas représentatifs.
-- `RECALCULER = True` : lance l'entraînement à la section 7, complet (long) ou réduit à 50 images par classe (quelques minutes) si `MODE_RAPIDE = True`. Les configurations déjà terminées sont conservées. Valeur par défaut : `True` sur Colab, `False` en local.
+- `MODE_RAPIDE = True` : essai sur 50 images par classe, dans un dossier séparé (chiffres non représentatifs).
+- `RECALCULER = True` : lance l'entraînement à la section 7, long sauf en mode rapide. Par défaut : `True` sur Colab, `False` en local (résultats enregistrés affichés).
 
-**En local**, avec `RECALCULER = False`, le notebook affiche les résultats déjà enregistrés. Ceux du mode rapide sont préparés par `scripts\\run_notebook.bat --smoke`.
+**En local**, les résultats du mode rapide sont préparés par `scripts\\run_notebook.bat --smoke`.
 
-**Sur Colab**, les résultats enregistrés ne sont pas dans le dépôt : tout exécuter lance donc le pipeline (préparation, entraînement, puis une seule évaluation sur le jeu de test), complet ou réduit selon `MODE_RAPIDE`, sans autre étape. Après une interruption de l'entraînement, tout réexécuter dans la même session reprend là où il s'était arrêté. Après un changement d'option, redémarrer le noyau et tout réexécuter.
+**Sur Colab**, tout exécuter suffit. Après une interruption, tout réexécuter dans la même session reprend l'entraînement.
+
+Après un changement d'option, redémarrer le noyau et tout réexécuter.
 """
 
 CONFIGURATION = (
@@ -232,12 +220,12 @@ SECTIONS = (
         1,
         "Contexte et objectif",
         """
-Le but est de reconnaître l'émotion d'un visage parmi 7 classes, à partir des images 48x48 en niveaux de gris de FER2013. La question centrale du sujet est : jusqu'où peut-on aller avec un modèle relativement simple ?
+Le but est de reconnaître l'émotion d'un visage parmi 7 classes avec un modèle relativement simple.
 
-- **Modèle imposé** : une PCA pour réduire la dimension, puis une régression logistique multinomiale (scikit-learn). Aucun réseau de neurones profond n'est utilisé ; PyTorch sert au chargement et au prétraitement.
-- **Métrique de choix** : le macro-F1, moyenne des F1 des 7 classes avec le même poids pour chacune. L'accuracy seule favoriserait les classes les plus nombreuses, car les effectifs sont déséquilibrés. Accuracy, précision, rappel et matrices de confusion sont aussi donnés.
-- **Discipline de test** : le train sert à apprendre, la validation à choisir les hyperparamètres, et le jeu de test à mesurer le modèle final une seule fois.
-- **Numérotation** : les labels suivent le sujet. Elle diffère de l'ordre alphabétique des dossiers, que torchvision utiliserait par défaut ; le tableau ci-dessous montre la correspondance.
+- **Modèle imposé** : PCA puis régression logistique multinomiale, sans réseau profond.
+- **Métrique de choix** : le macro-F1, qui donne le même poids à chaque classe.
+- **Discipline de test** : choix sur la validation, une seule mesure sur le test.
+- **Numérotation** : les labels suivent le sujet, pas l'ordre alphabétique de torchvision.
 """,
         (
             (
@@ -261,7 +249,7 @@ pd.DataFrame(
         2,
         "Téléchargement du dataset",
         """
-Les images viennent du dataset Kaggle [msambare/fer2013](https://www.kaggle.com/datasets/msambare/fer2013), rangé en `data/train/<classe>` et `data/test/<classe>`. Si ces dossiers existent, ils sont utilisés tels quels ; sinon, sur Colab, le téléchargement est tenté avec `kagglehub`. Cette section vérifie la structure et compte les fichiers sans ouvrir aucune image.
+Les images viennent du dataset Kaggle [msambare/fer2013](https://www.kaggle.com/datasets/msambare/fer2013), rangé en `data/train/<classe>` et `data/test/<classe>`. Si ces dossiers manquent sur Colab, le téléchargement est tenté avec `kagglehub`. Aucune image n'est ouverte ici.
 """,
         (
             (
@@ -315,7 +303,7 @@ fichiers
         3,
         "Exploration des données",
         """
-Avant tout entraînement, on regarde la taille du jeu, la répartition des classes, le format des images et leur contenu. On cherche aussi les images en double, car des copies placées à la fois dans l'apprentissage et l'évaluation fausseraient les mesures. Les images affichées viennent uniquement de `data/train`. Pour le test, seuls les nombres écrits dans `meta.json` par le module de prétraitement sont utilisés.
+On regarde les classes, les images et les doublons. Les images affichées viennent uniquement de `data/train` ; pour le test, seuls les effectifs sont utilisés.
 """,
         (
             (
@@ -435,9 +423,9 @@ copies
         4,
         "Préparation des données",
         """
-Chaque image est convertie en niveaux de gris, mise en 48x48, transformée en tenseur PyTorch puis aplatie en un vecteur de 2304 valeurs. Les pixels sont divisés par 255 pour être entre 0 et 1 ; la PCA les centre ensuite avec la moyenne du train seul.
+Chaque image devient un vecteur de 2304 pixels entre 0 et 1.
 
-`data/train` est découpé en train (environ 90 %) et validation (environ 10 %) avec `StratifiedGroupKFold`. La stratification garde les proportions des classes. Les groupes rassemblent les images identiques : sans eux, une même image pourrait être apprise puis retrouvée en validation, ce qui gonflerait artificiellement le score et fausserait le choix des hyperparamètres. Le jeu de test officiel reste intact et n'est pas chargé ici (`inclure_test=False`).
+`data/train` est découpé en train (environ 90 %) et validation (environ 10 %) avec `StratifiedGroupKFold` : mêmes proportions de classes, et images identiques dans le même jeu pour éviter une fuite de données. Le jeu de test n'est pas chargé ici (`inclure_test=False`).
 """,
         (
             (
@@ -479,7 +467,7 @@ print("Images de validation aussi présentes dans train :", meta["doublons"]["va
         5,
         "Réduction de dimension par PCA",
         """
-La PCA remplace les 2304 pixels, très corrélés entre eux, par un petit nombre de composantes classées par variance expliquée. Elle est ajustée sur le train seul. On regarde la variance conservée, les premières composantes affichées comme des images, et des visages reconstruits avec plusieurs nombres de composantes k. La variance expliquée ne dit pas si une composante aide à séparer les émotions : k est donc choisi ensuite par le macro-F1 de validation, parmi les valeurs du dernier tableau.
+La PCA, ajustée sur le train seul, remplace les 2304 pixels par quelques composantes classées par variance expliquée. Leur nombre k est choisi ensuite par le macro-F1 de validation.
 """,
         (
             (
@@ -539,7 +527,7 @@ pd.DataFrame(
         6,
         "Entraînement d'un premier modèle",
         """
-On entraîne ici un modèle de référence, étape par étape : PCA à 200 composantes, puis régression logistique multinomiale avec C = 1 et le solveur `lbfgs`. C est l'inverse de la force de la régularisation L2 : plus il est petit, plus les poids sont contraints. Le modèle est mesuré sur la validation, jamais sur le test, et n'est pas enregistré dans MLflow.
+Modèle de référence : PCA à 200 composantes, puis régression logistique avec C = 1 (plus C est petit, plus la régularisation est forte). Il est mesuré sur la validation et n'est pas enregistré dans MLflow.
 """,
         (
             (
@@ -596,9 +584,9 @@ display(train.figure_confusion(donnees.y_val, predit_val, f"Validation - {refere
         7,
         "Optimisation des hyperparamètres",
         """
-Plusieurs configurations sont comparées sur la même validation : la grille du sujet (k et C), des classes pondérées (`balanced`), puis une extension avec plus de composantes, une PCA blanchie et les pixels bruts sans PCA. Les résultats affichés ont été enregistrés par `scripts\\run_train.bat`, ou par la cellule suivante si `RECALCULER = True`.
+Les configurations sont comparées sur la même validation : grille du sujet (k et C), classes pondérées (`balanced`), puis extension (plus de composantes, PCA blanchie, pixels bruts). Les résultats viennent de `scripts\\run_train.bat`, ou de la cellule suivante si `RECALCULER = True`.
 
-**Règle de sélection** : parmi les configurations dont le macro-F1 de validation est à 0,003 au plus du meilleur, on retient la plus simple. On préfère dans l'ordre le moins de composantes (sans PCA = la plus complexe), le plus petit C, les classes non pondérées, puis la PCA non blanchie.
+**Règle de sélection** : parmi les configurations à 0,003 au plus du meilleur macro-F1, on retient la plus simple : moins de composantes (sans PCA = la plus complexe), puis plus petit C, classes non pondérées, PCA non blanchie.
 """,
         (
             (
@@ -703,9 +691,9 @@ train.afficher_classes(retenue)
         8,
         "Suivi des expériences avec MLflow",
         """
-Chaque configuration entraînée est un run MLflow : paramètres (k, C, solveur, itérations maximales...), métriques (accuracy, macro-F1, durée...) et artifacts (matrice de confusion et rapport de classification). Le tag `phase` indique l'étape (grille, desequilibre, extension, final, evaluation) et le tag `lot` la date du lancement, pour distinguer deux entraînements. Les runs `final` et `evaluation` n'ont pas de score de validation.
+Chaque configuration est un run MLflow, avec ses paramètres, métriques et artifacts. Le tag `phase` indique l'étape et `lot` la date du lancement. Les runs `final` et `evaluation` n'ont pas de score de validation.
 
-Pour comparer les runs dans l'interface web, lancer `scripts\\run_mlflow.bat` puis ouvrir http://127.0.0.1:5000. Cette section lit seulement la base du projet.
+Interface web : `scripts\\run_mlflow.bat`, puis http://127.0.0.1:5000.
 """,
         (
             (
@@ -755,9 +743,9 @@ for capture in sorted((RACINE / "docs" / "captures").glob("mlflow_*.png")):
         9,
         "Évaluation finale",
         """
-**Le jeu de test est évalué une seule fois**, avec le modèle final (configuration retenue, réentraînée sur train + validation). Si cette évaluation existe déjà, le notebook affiche les résultats enregistrés et ne la relance pas. Aucun réglage n'est modifié après cette mesure.
+**Le jeu de test est évalué une seule fois**, avec le modèle final réentraîné sur train + validation. Si l'évaluation existe déjà, ses résultats sont affichés sans la relancer.
 
-Trois jeux sont présentés : le test complet, le test sans les images déjà présentes dans `data/train`, et ces doublons seuls. Les intervalles de confiance à 95 % viennent d'un bootstrap.
+Trois jeux sont présentés : test complet, test sans les images déjà dans `data/train`, et ces doublons seuls (intervalles à 95 % par bootstrap).
 """,
         (
             (
@@ -843,7 +831,7 @@ else:
         10,
         "Analyse des erreurs",
         """
-On cherche quelles émotions sont confondues entre elles, et on regarde des images bien et mal classées avec leur vraie classe et la classe prédite. On mesure aussi l'effet des images de test déjà vues à l'entraînement. Les tableaux et figures ont été enregistrés pendant l'unique évaluation : aucune image de test n'est relue ici.
+Confusions, exemples d'images et effet des doublons. Tout a été enregistré pendant l'unique évaluation : aucune image de test n'est relue ici.
 """,
         (
             (
@@ -909,7 +897,7 @@ afficher_images(dossier_test, "doublons_contradictoires.png")
         11,
         "Conclusion",
         """
-Le tableau ci-dessous rassemble les chiffres clés, relus dans les fichiers JSON enregistrés par le pipeline : aucun nombre n'est recopié à la main.
+Chiffres clés, relus dans les fichiers JSON du pipeline.
 """,
         (
             (
@@ -960,7 +948,7 @@ def lettre(rang: int) -> str:
 
 
 def modele_analyses() -> str:
-    """Contenu initial de analyses.md : mode d'emploi et 11 titres."""
+    """Contenu initial de analyses.md."""
     lignes = [
         "<!--",
         "Textes d'interprétation du notebook, insérés par scripts/build_notebook.py.",
@@ -1008,7 +996,6 @@ def lire_analyses(chemin: Path) -> dict[tuple[int, str], str]:
 
 
 def cellules_configuration() -> list:
-    """Titre, sommaire et cellules de configuration."""
     sommaire = [
         "# Classification d'émotions faciales (FER2013)",
         "",
@@ -1035,7 +1022,6 @@ def cellules_configuration() -> list:
 
 
 def cellules_section(section: Section, blocs: dict[tuple[int, str], str]) -> list:
-    """Introduction, code et analyses d'une section."""
     n = section.numero
     titre = f'<a id="section-{n}"></a>\n## {n}. {section.titre}\n\n'
     cellules = [new_markdown_cell(titre + section.intro.strip(), id=f"s{n}-intro")]
@@ -1062,7 +1048,7 @@ def cellules_section(section: Section, blocs: dict[tuple[int, str], str]) -> lis
 
 
 def construire(blocs: dict[tuple[int, str], str]) -> nbformat.NotebookNode:
-    """Assemble le notebook, sans sorties, avec des identifiants fixes."""
+    """Assemble le notebook, avec des identifiants fixes pour un résultat reproductible."""
     cellules = cellules_configuration()
     for section in SECTIONS:
         cellules += cellules_section(section, blocs)
@@ -1082,7 +1068,6 @@ def construire(blocs: dict[tuple[int, str], str]) -> nbformat.NotebookNode:
 
 
 def main() -> int:
-    """Point d'entrée : 0 = notebook généré, 1 = erreur."""
     parser = argparse.ArgumentParser(description="Génère le notebook du projet.")
     parser.add_argument("--sortie", type=Path, default=NOTEBOOK, metavar="FICHIER")
     parser.add_argument("--analyses", type=Path, default=ANALYSES, metavar="FICHIER")

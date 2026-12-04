@@ -1,18 +1,8 @@
 @echo off
-rem ---------------------------------------------------------------------------
-rem Prepare l'environnement pour les autres scripts .bat du projet.
-rem
-rem Utilisation, au debut de chaque script de scripts\ :
-rem     @echo off
-rem     setlocal
-rem     call "%~dp0_env.bat"
-rem     if errorlevel 1 goto fin
-rem
-rem Apres l'appel : dossier courant = racine du projet, .venv active,
-rem PYTHONPATH = src\, nombre de threads de calcul limite, et FER2013_DOUBLE_CLIC = 1 si la fenetre a ete ouverte
-rem par double-clic (pour ne faire "pause" que dans ce cas).
-rem Pas de setlocal global ici : les variables doivent revenir a l'appelant.
-rem ---------------------------------------------------------------------------
+rem A appeler au debut de chaque script : call "%~dp0_env.bat"
+rem Active .venv, va a la racine du projet et fixe PYTHONPATH, les threads de
+rem calcul et FER2013_DOUBLE_CLIC (pour ne faire "pause" qu'en double-clic).
+rem Pas de setlocal global : les variables doivent revenir a l'appelant.
 
 chcp 65001 >nul
 
@@ -39,10 +29,9 @@ if not exist ".venv\Scripts\python.exe" (
     exit /b 1
 )
 
-rem Activation directe : le activate.bat de certaines versions de Python echoue
-rem si le chemin du projet contient des caracteres speciaux (&), et il garde
-rem l'ancien chemin si le projet est deplace.
-rem Dans les scripts, preferer "python -m outil" a "outil.exe" (meme raison).
+rem Sans activate.bat, qui echoue si le chemin contient des caracteres
+rem speciaux ou si le projet est deplace. Meme raison : preferer
+rem "python -m outil" a "outil.exe".
 set "VIRTUAL_ENV=%CD%\.venv"
 set "PATH=%CD%\.venv\Scripts;%PATH%"
 python -c "import os,sys; sys.exit(0 if os.path.samefile(sys.prefix, '.venv') else 1)" >nul 2>nul
@@ -55,8 +44,7 @@ if errorlevel 1 (
 set "PYTHONPATH=%CD%\src"
 set "PYTHONUTF8=1"
 
-rem Threads de calcul : min(8, coeurs logiques), sauf si deja choisi. Au-dela,
-rem la duree d'une iteration devient tres irreguliere (voir CLAUDE.md).
+rem Au-dela de 8 threads, la duree d'une iteration devient tres irreguliere.
 set "NB_COEURS=%NUMBER_OF_PROCESSORS%"
 if not defined NB_COEURS set "NB_COEURS=8"
 if %NB_COEURS% GTR 8 set "NB_COEURS=8"

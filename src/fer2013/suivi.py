@@ -1,23 +1,11 @@
 """Suivi MLflow : emplacement du suivi, expériences, runs et interface web.
 
-Par défaut, les runs vont dans la base SQLite ``mlflow.db`` à la racine du
-projet et les artifacts dans ``mlartifacts``. La variable d'environnement
-MLFLOW_TRACKING_URI permet d'utiliser un autre suivi (serveur, Docker...).
-Avec un serveur (http://...), c'est lui qui range et sert les artifacts.
+Par défaut : base ``mlflow.db`` et dossier ``mlartifacts``. MLFLOW_TRACKING_URI,
+FER2013_EXPERIMENT et FER2013_EXPERIMENT_SMOKE changent le suivi et les expériences.
+L'emplacement des artifacts est fixé à la création de l'expérience (sinon ``./mlruns``)
+et enregistré en absolu : ils sont introuvables si le projet est déplacé.
 
-FER2013_EXPERIMENT et FER2013_EXPERIMENT_SMOKE remplacent les noms des deux
-expériences (vrais runs, essais réduits) ; le DAG Airflow s'en sert pour isoler
-ses runs.
-
-L'emplacement des artifacts est fixé explicitement à la création de chaque
-expérience : sinon MLflow les met dans ``./mlruns``, relatif au dossier
-courant. MLflow enregistre ce chemin en absolu dans la base : si le projet est
-déplacé, les anciens artifacts ne sont plus retrouvés.
-
-Chaque run porte les tags ``phase`` (grille, desequilibre, extension, final)
-et ``lot`` (date et heure du lancement), pour distinguer deux lancements.
-
-Usage : python -m fer2013.suivi [--port N]   (lance l'interface web)
+Usage : python -m fer2013.suivi [--port N]
 """
 
 import argparse
@@ -46,7 +34,6 @@ def uri_suivi() -> str:
 
 
 def _est_serveur(uri: str) -> bool:
-    """Indique si le suivi passe par un serveur HTTP."""
     return uri.startswith(("http://", "https://"))
 
 
@@ -102,7 +89,7 @@ def suivre_run(
 
 
 def runs_termines(id_experience: str) -> list[Run]:
-    """Tous les runs FINISHED d'une expérience, du plus récent au plus ancien."""
+    """Runs FINISHED d'une expérience, du plus récent au plus ancien."""
     return mlflow.search_runs(
         [id_experience],
         filter_string="attributes.status = 'FINISHED'",
@@ -115,7 +102,6 @@ def runs_termines(id_experience: str) -> list[Run]:
 
 
 def port_libre(port: int) -> bool:
-    """Indique si l'on peut écouter sur ce port en local."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as prise:
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):  # Windows
             prise.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
@@ -138,7 +124,7 @@ def lancer_interface(port: int) -> int:
             f"Le port {port} est déjà utilisé. MLflow est peut-être déjà ouvert "
             f"(http://{HOTE}:{port}) ; sinon relancez avec --port {port + 1}."
         )
-    # Un seul processus de service : suffisant en local, et économe en mémoire.
+    # Un seul processus suffit en local et économise la mémoire.
     commande = [sys.executable, "-m", "mlflow", "ui"]
     commande += ["--backend-store-uri", uri]
     commande += ["--default-artifact-root", config.MLARTIFACTS_DIR.as_uri()]
@@ -156,7 +142,6 @@ def lancer_interface(port: int) -> int:
 
 
 def main() -> int:
-    """Point d'entrée : lance l'interface web."""
     parser = argparse.ArgumentParser(
         prog="python -m fer2013.suivi",
         description="Lance l'interface MLflow sur le suivi du projet.",
